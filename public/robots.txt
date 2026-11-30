@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://k2napelem.hu/sitemap-index.xml
+Sitemap: https://www.k2napelem.hu/sitemap-index.xml

@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://k2napelem.hu',
+  site: 'https://www.k2napelem.hu',
   trailingSlash: 'never',
   vite: {
     // Expose FORM_* and PUBLIC_* to the Astro build (Vercel env vars).

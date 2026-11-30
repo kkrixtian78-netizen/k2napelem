@@ -2,7 +2,7 @@ export const site = {
   name: 'K2Napelem',
   legalName: 'Kántor Krisztián EV',
   tagline: 'Napelem, villanyszerelés és pályázat — Pócsmegyerről, országosan.',
-  url: 'https://k2napelem.hu',
+  url: 'https://www.k2napelem.hu',
   phone: '+36 30 2677 665',
   phoneHref: 'tel:+36302677665',
   email: 'k2@k2napelem.hu',
