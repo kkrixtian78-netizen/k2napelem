@@ -1,0 +1,411 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+
+const endpoint = site.formEndpoint;
+
+const reasons = [
+  'Ingyenes helyszíni felmérés - 48 órán belül visszahívunk',
+  'Teljes ügyintézés - pályázat, tervezés, engedély, kivitelezés',
+  'Saját kivitelezés, saját fotókkal - nem alvállalkozókkal dolgozunk',
+];
+
+const references = [
+  {
+    src: '/images/gallery/20220517_110519.webp',
+    alt: 'Napelemes rendszer családi ház cseréptetőjén',
+    title: 'Családi ház - Pest megye',
+    lines: [
+      '10 kWp, visszatáplálós rendszer.',
+      'Előtte: ∼60.000 Ft/hó villanyszámla.',
+      'Utána: ∼45-55.000 Ft/hó megtakarítás.',
+    ],
+    quote: 'Villany + fűtés kiváltására méretezve, teljes ügyintézéssel.',
+  },
+  {
+    src: '/images/gallery/Felix2.webp',
+    alt: 'Földre telepített napelemes rendszer',
+    title: 'Földre telepített rendszer',
+    lines: ['12,3 kWp, sziget üzemű.'],
+    quote: 'Ahol a tető nem volt ideális, földre telepítettük.',
+  },
+  {
+    src: '/images/gallery/20230529_115424.webp',
+    alt: 'Céges napelemes rendszer lapostetőn',
+    title: 'Céges rendszer - lapostető',
+    lines: ['50 kWp, visszatáplálós rendszer.', 'Havi megtakarítás: ∼200-280.000 Ft.'],
+    quote: '',
+  },
+];
+
+const steps = [
+  {
+    title: 'Ajánlatkérés',
+    text: 'Kitöltöd az űrlapot vagy felhívsz. 48 órán belül visszahívunk.',
+  },
+  {
+    title: 'Ingyenes felmérés',
+    text: 'Kimegyünk, megnézzük a tetőt, az elektromos hálózatot, és megmondjuk, mi fér fel és mi térül meg neked.',
+  },
+  {
+    title: 'Tervezés + pályázat + engedély',
+    text: 'Elkészítjük a tervet, beadjuk az engedélyt, és ha szeretnéd, a pályázatot is megírjuk helyetted. OETP és Wekerle+ pályázatokban is segítünk.',
+  },
+  {
+    title: 'Kivitelezés + átadás',
+    text: 'Saját csapattal telepítünk, beüzemelünk, és készre jelentünk. Te csak használod a saját áramodat.',
+  },
+];
+
+const faqs = [
+  {
+    q: 'Mennyibe kerül egy napelemes rendszer?',
+    a: 'A családi házakra jellemző 8-10 kWp rendszer ára a tetőtől, a fogyasztástól és az energiatárolástól függ. Pontos árat csak felmérés után tudunk adni, de az ingyenes felmérés után már forintra pontos ajánlatot kapsz.',
+  },
+  {
+    q: 'Mennyi idő a telepítés?',
+    a: 'A felméréstől az átadásig általában 4-8 hét, a tervezéstől és az engedélyeztetéstől függően. A telepítés maga a házadon 1-2 nap.',
+  },
+  {
+    q: 'Kell pályázatot írnom hozzá?',
+    a: 'Nem. Ha szeretnéd, mi intézzük a pályázatírást is az elejétől a végéig.',
+  },
+  {
+    q: 'Mi van, ha nem jó a tetőm?',
+    a: 'Akkor földre telepítünk, vagy megnézzük az elektromos fűtés / energiatárolás lehetőségét. A felmérésen ezt is megbeszéljük.',
+  },
+  {
+    q: 'Csak napelemmel foglalkoztok?',
+    a: 'Nem. Vállalunk villanyszerelést, elektromos fűtést és elektromos kapuk telepítését is, tervezéssel és engedélyeztetéssel.',
+  },
+];
+
+const billOptions = [
+  'Nem tudom',
+  '20.000 Ft alatt',
+  '20-40.000 Ft',
+  '40-60.000 Ft',
+  '60-100.000 Ft',
+  '100.000 Ft felett',
+];
+
+const roofOptions = ['Még nem tudom', 'Cseréptető', 'Lemeztető', 'Lapostető', 'Földre telepítés', 'Egyéb'];
+
+const helpOptions = [
+  'Napelem telepítés',
+  'Napelem + pályázat',
+  'Villanyszerelés',
+  'Elektromos fűtés',
+  'Elektromos kapu',
+];
+
+const fieldClass =
+  'min-h-12 w-full scroll-mb-28 rounded-md border border-[var(--color-line)] bg-white px-3 py-3 text-base font-normal text-[var(--color-ink)] outline-none focus:border-[var(--color-sky-deep)]';
+---
+
+<BaseLayout
+  title="Ingyenes napelem ajánlat családi házra"
+  description="Kérj ingyenes napelem ajánlatot a családi házadra. Helyszíni felmérés, tervezés, engedélyeztetés, pályázatírás és kivitelezés egy kézből. 48 órán belül visszahívunk."
+  canonicalPath="/ajanlatkeres"
+  ogImage="/images/gallery/20220517_110519.webp"
+>
+  <section class="mx-auto max-w-6xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12">
+    <h1 class="max-w-4xl text-balance font-display text-3xl font-bold sm:text-4xl lg:text-5xl">
+      Napelem a családi házadra - felméréstől az átadásig, egy kézből
+    </h1>
+    <p class="mt-4 max-w-3xl text-base leading-relaxed text-[var(--color-ink-soft)] sm:text-lg">
+      15+ év tapasztalat, 300+ telepített családi ház. Tervezés, engedélyeztetés, pályázatírás és kivitelezés - neked csak annyit kell tenned, hogy kérsz egy ajánlatot.
+    </p>
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a
+        href="#urlap"
+        class="inline-flex min-h-12 items-center justify-center rounded-md bg-[var(--color-sun)] px-5 py-3 text-center text-sm font-semibold text-white no-underline transition hover:bg-[var(--color-sun-deep)]"
+      >
+        INGYENES AJÁNLATOT KÉREK
+      </a>
+      <a
+        href={site.phoneHref}
+        class="inline-flex min-h-12 items-center justify-center rounded-md border border-[var(--color-line)] bg-white/80 px-5 py-3 text-center text-sm font-semibold text-[var(--color-ink)] no-underline"
+      >
+        {site.phone}
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-label="Három ok">
+    <ol class="grid gap-4 md:grid-cols-3">
+      {
+        reasons.map((reason, i) => (
+          <li class="rounded-2xl border border-[var(--color-line)] bg-white/75 p-5">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-sun-deep)]">
+              {String(i + 1).padStart(2, '0')}
+            </p>
+            <p class="mt-2 font-display text-xl font-bold leading-snug">{reason}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section id="urlap" class="scroll-mt-24 mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div data-form-panel class="max-w-2xl rounded-2xl border border-[var(--color-line)] bg-white/75 p-5 sm:p-8">
+      <h2 class="font-display text-3xl font-bold text-[var(--color-ink)] sm:text-4xl">Kérj ingyenes ajánlatot 1 perc alatt</h2>
+      <p class="mt-3 text-[var(--color-ink-soft)]">
+        Töltsd ki, visszahívunk és egyeztetünk egy ingyenes felmérést. Nem kötelez semmire.
+      </p>
+
+      <form
+        id="ajanlatkeres-form"
+        class="mt-6 grid gap-4"
+        method="POST"
+        action={endpoint}
+        data-landing-form
+        data-endpoint={endpoint}
+        data-mailto={site.email}
+      >
+        <input type="hidden" name="_subject" value="Árajánlatkérés — k2napelem.hu/ajanlatkeres" />
+        <input type="hidden" name="message" value="Érdeklődés a /ajanlatkeres oldalról." />
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+        <label class="grid gap-1.5 text-sm font-medium">
+          Neved
+          <input required name="name" type="text" autocomplete="name" class={fieldClass} />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Telefonszámod
+          <input required name="phone" type="tel" inputmode="tel" autocomplete="tel" class={fieldClass} />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Település, ahol a ház van
+          <input required name="address" type="text" autocomplete="address-level2" class={fieldClass} />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Mennyi most a havi villanyszámlád?
+          <select required name="consumption" class={fieldClass}>
+            <option value="" disabled selected>Válassz</option>
+            {billOptions.map((option) => <option value={option}>{option}</option>)}
+          </select>
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Milyen a tetőd?
+          <select required name="roof" class={fieldClass}>
+            <option value="" disabled selected>Válassz</option>
+            {roofOptions.map((option) => <option value={option}>{option}</option>)}
+          </select>
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Miben segíthetünk?
+          <select required name="intent" class={fieldClass}>
+            <option value="" disabled selected>Válassz</option>
+            {helpOptions.map((option) => <option value={option}>{option}</option>)}
+          </select>
+        </label>
+
+        <p class="text-xs leading-relaxed text-[var(--color-ink-soft)]">
+          Adataidat csak ajánlatadásra használjuk, harmadik félnek nem adjuk ki. Hétköznap 9-16 között telefonon is elérsz minket.
+        </p>
+
+        <div>
+          <button
+            type="submit"
+            class="inline-flex min-h-12 w-full scroll-mb-28 items-center justify-center rounded-md bg-[var(--color-sun)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--color-sun-deep)] disabled:opacity-60 sm:w-auto"
+            data-submit
+          >
+            KÉREM AZ INGYENES AJÁNLATOT
+          </button>
+          <p class="mt-3 hidden text-sm text-red-700" data-form-error role="alert"></p>
+        </div>
+      </form>
+    </div>
+
+    <div data-form-success hidden class="max-w-2xl scroll-mt-24 rounded-2xl border border-[var(--color-line)] bg-white/75 p-6 sm:p-8" role="status">
+      <h2 tabindex="-1" class="font-display text-3xl font-bold outline-none">Köszönjük!</h2>
+      <p class="mt-3 text-[var(--color-ink-soft)]">
+        Megkaptuk az ajánlatkérésedet. 48 órán belül visszahívunk, és egyeztetünk egy ingyenes felmérést.
+      </p>
+      <a
+        href={site.phoneHref}
+        class="mt-6 inline-flex min-h-12 items-center justify-center rounded-md bg-[var(--color-sun)] px-5 py-3 text-sm font-semibold text-white no-underline"
+      >
+        {site.phone}
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-labelledby="referenciak-cim">
+    <h2 id="referenciak-cim" class="max-w-3xl font-display text-3xl font-bold sm:text-4xl">
+      Ilyen rendszereket telepítünk a környéken
+    </h2>
+    <ul class="mt-8 grid gap-8 md:grid-cols-3">
+      {
+        references.map((ref) => (
+          <li class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-white/75">
+            <img src={ref.src} alt={ref.alt} class="aspect-[4/3] w-full object-cover" loading="lazy" width="800" height="600" />
+            <div class="p-5">
+              <h3 class="font-display text-xl font-bold">{ref.title}</h3>
+              {ref.lines.map((line) => (
+                <p class="mt-2 text-sm text-[var(--color-ink)]">{line}</p>
+              ))}
+              {ref.quote ? <p class="mt-3 text-sm text-[var(--color-ink-soft)]">{ref.quote}</p> : null}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-labelledby="hogyan-cim">
+    <h2 id="hogyan-cim" class="font-display text-3xl font-bold sm:text-4xl">Hogyan dolgozunk</h2>
+    <ol class="mt-8 grid gap-6 sm:grid-cols-2">
+      {
+        steps.map((step, i) => (
+          <li class="border-t border-[var(--color-line)] pt-4">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-sun-deep)]">
+              {String(i + 1).padStart(2, '0')}
+            </p>
+            <h3 class="mt-2 font-display text-xl font-bold">{step.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6" aria-labelledby="gyik-cim">
+    <h2 id="gyik-cim" class="font-display text-3xl font-bold sm:text-4xl">Gyakori kérdések</h2>
+    <div class="mt-8 space-y-6">
+      {
+        faqs.map((item) => (
+          <article class="border-t border-[var(--color-line)] pt-5">
+            <h3 class="font-display text-xl font-bold">{item.q}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">{item.a}</p>
+          </article>
+        ))
+      }
+    </div>
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    })} />
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div class="rounded-2xl border border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-sun)_12%,white)] px-5 py-8 sm:px-8">
+      <h2 class="font-display text-3xl font-bold sm:text-4xl">Még gondolkodsz?</h2>
+      <p class="mt-3 max-w-2xl text-[var(--color-ink-soft)]">
+        Kérj egy ingyenes felmérést, nem kötelez semmire.
+      </p>
+      <a
+        href="#urlap"
+        class="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[var(--color-sun)] px-5 py-3 text-center text-sm font-semibold text-white no-underline transition hover:bg-[var(--color-sun-deep)] sm:w-auto"
+      >
+        INGYENES AJÁNLATOT KÉREK
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-label="Elérhetőség">
+    <div class="border-t border-[var(--color-line)] pt-8 text-sm leading-relaxed text-[var(--color-ink-soft)]">
+      <p class="font-display text-xl font-bold text-[var(--color-ink)]">Kántor Krisztián - K2 Napelem</p>
+      <p class="mt-2">2017 Pócsmegyer, Táncsics út 10.</p>
+      <p class="mt-1">
+        <a class="font-semibold text-[var(--color-ink)] no-underline" href={site.phoneHref}>{site.phone}</a>
+        <span aria-hidden="true"> | </span>
+        <a class="font-semibold text-[var(--color-ink)] no-underline" href={site.emailHref}>{site.email}</a>
+      </p>
+      <p class="mt-1">Hétköznap 9-16 között telefonon, írásban bármikor.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const CONSENT_KEY = 'k2-cookie-consent';
+
+  function analyticsAllowed(): boolean {
+    try {
+      return localStorage.getItem(CONSENT_KEY) === 'accepted';
+    } catch {
+      return false;
+    }
+  }
+
+  function pushFormSubmit() {
+    if (!analyticsAllowed()) return;
+    const w = window as Window & { dataLayer?: Record<string, unknown>[] };
+    w.dataLayer = w.dataLayer || [];
+    w.dataLayer.push({
+      event: 'form_submit',
+      form_id: 'ajanlatkeres',
+      page_path: '/ajanlatkeres',
+    });
+  }
+
+  document.querySelectorAll('a[href="/kapcsolat#ajanlat"]').forEach((link) => {
+    link.setAttribute('href', '#urlap');
+  });
+
+  const form = document.querySelector('[data-landing-form]') as HTMLFormElement | null;
+  if (form) {
+    const ERROR_TEXT = 'A küldés nem sikerült. Próbáld újra, vagy hívj minket: +36 30 2677 665.';
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const endpoint = form.dataset.endpoint || '';
+      const error = form.querySelector('[data-form-error]') as HTMLElement | null;
+      const button = form.querySelector('[data-submit]') as HTMLButtonElement | null;
+      if (error) {
+        error.classList.add('hidden');
+        error.textContent = '';
+      }
+
+      const data = new FormData(form);
+      const summary = [
+        'Forrás: https://www.k2napelem.hu/ajanlatkeres',
+        `Név: ${data.get('name') || ''}`,
+        `Telefon: ${data.get('phone') || ''}`,
+        `Település: ${data.get('address') || ''}`,
+        `Havi villanyszámla: ${data.get('consumption') || ''}`,
+        `Tető: ${data.get('roof') || ''}`,
+        `Miben segíthetünk: ${data.get('intent') || ''}`,
+      ].join('\n');
+      data.set('message', summary);
+
+      if (!endpoint) {
+        const mail = form.dataset.mailto || 'k2@k2napelem.hu';
+        window.location.href = `mailto:${mail}?subject=${encodeURIComponent('Árajánlatkérés — k2napelem.hu/ajanlatkeres')}&body=${encodeURIComponent(summary)}`;
+        return;
+      }
+
+      if (button) button.disabled = true;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          body: data,
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) throw new Error(ERROR_TEXT);
+        pushFormSubmit();
+        const panel = document.querySelector('[data-form-panel]') as HTMLElement | null;
+        const success = document.querySelector('[data-form-success]') as HTMLElement | null;
+        if (panel) panel.hidden = true;
+        if (success) {
+          success.hidden = false;
+          const title = success.querySelector('h2') as HTMLElement | null;
+          title?.focus();
+          success.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch {
+        if (error) {
+          error.textContent = ERROR_TEXT;
+          error.classList.remove('hidden');
+        }
+        if (button) button.disabled = false;
+      }
+    });
+  }
+</script>
