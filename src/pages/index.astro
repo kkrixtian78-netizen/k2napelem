@@ -12,8 +12,8 @@ const starPath =
 ---
 
 <BaseLayout
-  title="K2Napelem — napelem és villanyszerelés"
-  description="Napelemes rendszerek, hibrid energiatárolás, villanyszerelés, fűtés és pályázatírás Pócsmegyerről — országosan. Kalkulátor és egyszerű bolt. +36 30 2677 665."
+  title="Napelem és tároló családi házra | K2Napelem"
+  description="Napelem és tároló családi házra, felméréstől az átadásig egy kézből. Kérj kötelezettség nélküli árajánlatot, vagy számold ki a kalkulátorral a megtérülést."
   ogImage="/images/hero-roof.jpeg"
   canonicalPath="/"
 >
@@ -31,27 +31,21 @@ const starPath =
     </div>
 
     <div class="mx-auto flex min-h-[22rem] max-w-6xl flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[26rem] sm:px-6 sm:pb-12 sm:pt-20 md:min-h-[28rem]">
-      <h1 class="reveal max-w-3xl text-white">
-        <span class="flex items-center gap-3">
-          <img
-            src="/images/brand/k2-mark.webp"
-            alt=""
-            width="56"
-            height="56"
-            class="h-11 w-11 sm:h-12 sm:w-12"
-          />
-          <span class="font-brand text-3xl text-white sm:text-4xl">{site.name}</span>
-        </span>
-        <span class="mt-5 block max-w-3xl text-balance font-display text-3xl font-bold sm:text-4xl md:text-[2.75rem]">
-          Napelem és villanyszerelés
-        </span>
+      <div class="reveal flex max-w-3xl items-center gap-3">
+        <img
+          src="/images/brand/k2-mark.webp"
+          alt=""
+          width="56"
+          height="56"
+          class="h-11 w-11 sm:h-12 sm:w-12"
+        />
+        <p class="font-brand text-3xl text-white sm:text-4xl">{site.name}</p>
+      </div>
+      <h1 class="reveal mt-5 max-w-3xl text-balance font-display text-3xl font-bold text-white sm:text-4xl md:text-[2.75rem]">
+        Napelem és tároló családi házra, felméréstől az átadásig egy kézből
       </h1>
-      <p class="reveal reveal-delay-1 mt-3 max-w-3xl font-display text-2xl font-semibold text-white sm:text-3xl">
-        Saját áram a tetőről!
-      </p>
-      <p class="reveal reveal-delay-2 mt-4 max-w-2xl text-base leading-relaxed text-white/88 sm:text-lg">
-        Napelemes rendszerek, energiatárolás, villanyszerelés A–Z-ig, elektromos fűtési rendszerek, elektromos kapuk —
-        minden ami elektromos — teljes kivitelezéssel, felméréstől a kész átadásig — egy kézből!
+      <p class="reveal reveal-delay-1 mt-4 max-w-2xl text-base leading-relaxed text-white/88 sm:text-lg">
+        Megmutatjuk, mekkora rendszer kell a házadhoz, mennyibe kerül és mikor térül meg. Árajánlatot kötelezettség nélkül kérhetsz.
       </p>
       <p class="reveal reveal-delay-2 mt-3 text-sm font-medium text-white/75">
         {site.serviceArea}
@@ -80,16 +74,16 @@ const starPath =
       </p>
       <div class="reveal reveal-delay-3 mt-7 flex flex-wrap gap-3">
         <a
-          href="/kalkulator"
+          href="/kapcsolat#ajanlat"
           class="rounded-md bg-[var(--color-sun)] px-5 py-3 text-sm font-semibold text-white no-underline transition hover:bg-[var(--color-sun-deep)]"
         >
-          Napelem kalkulátor
+          Árajánlatot kérek
         </a>
         <a
-          href="/kapcsolat#ajanlat"
+          href="/kalkulator"
           class="rounded-md border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white no-underline backdrop-blur-sm transition hover:bg-white/20"
         >
-          Árajánlatot kérek
+          Napelem kalkulátor
         </a>
         <a
           href={site.whatsappHref}
