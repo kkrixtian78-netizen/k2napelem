@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import QuoteForm from '../components/QuoteForm.astro';
+import References from '../components/References.astro';
+import GoogleReviews from '../components/GoogleReviews.astro';
+
+const steps = [
+  {
+    title: 'Ajánlatkérés',
+    text: '24 órán belül felvesszük veled a kapcsolatot, majd tájékoztató jellegű (indikatív) árajánlatot küldünk.',
+  },
+  {
+    title: 'Egyeztetés és helyszíni felmérés',
+    text: 'Visszajelzésed után, ha szükséges, időpontot egyeztetünk a helyszíni felmérésre. A felmérés díja 10 000 Ft + 150 Ft/km, de ha megrendeled tőlünk a munkát, ezt az összeget jóváírjuk a teljes árból. A felmérés történhet képek vagy videó alapján is.',
+  },
+  {
+    title: 'Végleges ajánlat és szerződés',
+    text: 'A felmérés után 1 napon belül pontos, végleges árajánlatot készítünk. Ennek elfogadása után elküldjük a szerződéstervezetet, és a jóváhagyás után mindketten aláírjuk.',
+  },
+  {
+    title: 'Előleg, engedélyeztetés és tervezés',
+    text: 'A szerződés szerinti előleg beérkezése után azonnal elindítjuk az engedélyeztetést és a tervezést. Ez a szolgáltatótól függ, de tapasztalataink szerint 2–3 hetet vesz igénybe. Mindent mi intézünk!',
+  },
+  {
+    title: 'Kivitelezés',
+    text: 'Az engedélyek megérkezése után időpontot egyeztetünk a telepítésre. Maga a napelemes rendszer telepítése általában 1 nap, legfeljebb 2 nap alatt elkészül.',
+  },
+  {
+    title: 'Átadás és utánkövetés',
+    text: 'Elintézzük a még szükséges papírmunkát és beállításokat. Ha igényled, rendszeres karbantartásra és monitoring/távfelügyeletre is szerződhetünk. Átadás után is mindig felvesszük a telefont, és segítünk a felmerülő kérdésekben, valamint a garanciális és nem garanciális problémák megoldásában is.',
+  },
+];
+
+const faqs = [
+  {
+    q: 'Mennyi idő alatt készül el a telepítés?',
+    a: 'Az ajánlatkérésedre 24 órán belül jelentkezünk. A szerződés és az előleg után az engedélyeztetés és a tervezés tapasztalataink szerint 2–3 hét (ez a szolgáltatótól függ), maga a telepítés pedig 1, legfeljebb 2 nap.',
+  },
+  {
+    q: 'Mennyibe kerül a felmérés?',
+    a: '10 000 Ft + 150 Ft/km. Ha megrendeled tőlünk a munkát, ezt az összeget jóváírjuk a teljes árból. A felmérés képek vagy videó alapján is történhet, és csak akkor van rá szükség, ha szükséges.',
+  },
+  {
+    q: 'Kell engedély, bejelentés?',
+    a: 'Igen, a rendszert az áramszolgáltatónál engedélyeztetni kell. Mindent mi intézünk.',
+  },
+  {
+    q: 'Mi történik felhős időben vagy télen?',
+    a: 'A rendszer ilyenkor kevesebbet termel, de nem áll le. A hiányzó áramot a hálózatból veszed, így sosem maradsz áram nélkül (tároló nélkül áramszünet esetén viszont a rendszer nem üzemel).',
+  },
+  {
+    q: 'Mi van, ha később gond lesz a rendszerrel?',
+    a: 'Átadás után is felvesszük a telefont, és segítünk a garanciális és a nem garanciális problémák megoldásában is. Ha szeretnéd, rendszeres karbantartásra és távfelügyeletre is szerződhetünk.',
+  },
+  {
+    q: 'Mennyibe kerül egy családi házas rendszer?',
+    a: 'Az ár a rendszer méretétől, a tető kialakításától és a tárolótól függ, ezért személyre szabott ajánlatot adunk. A kalkulátorral előzetes képet kaphatsz.',
+  },
+];
+---
+
+<BaseLayout
+  title="Napelem és tároló családi házra | K2Napelem"
+  description="Mekkora napelem és tároló kell a családi házadhoz? Lépésről lépésre bemutatjuk a folyamatot, a gyakori kérdésekre válaszolunk. Kérj árajánlatot!"
+  canonicalPath="/napelem-csaladi-hazra"
+>
+  <section class="mx-auto max-w-6xl px-4 pb-8 pt-14 sm:px-6">
+    <h1 class="max-w-3xl text-balance font-display text-4xl font-bold sm:text-5xl">
+      Napelem és tároló családi házra
+    </h1>
+    <p class="mt-4 max-w-2xl text-lg text-[var(--color-ink-soft)]">
+      Megmutatjuk, mekkora rendszer kell a házadhoz, mennyibe kerül és mikor térül meg. Felméréstől az átadásig egy kézből intézzük.
+    </p>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a
+        href="#ajanlat"
+        class="rounded-md bg-[var(--color-sun)] px-5 py-3 text-sm font-semibold text-white no-underline transition hover:bg-[var(--color-sun-deep)]"
+      >
+        Árajánlatot kérek
+      </a>
+      <a
+        href="/kalkulator"
+        class="rounded-md border border-[var(--color-line)] bg-white/70 px-5 py-3 text-sm font-semibold no-underline transition hover:bg-white"
+      >
+        Napelem kalkulátor
+      </a>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <GoogleReviews part="line" tone="on-light" />
+  </div>
+  <GoogleReviews part="cards" />
+
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+    <h2 class="font-display text-3xl font-bold sm:text-4xl">Hogyan zajlik?</h2>
+    <ol class="mt-8 grid gap-6 sm:grid-cols-2">
+      {
+        steps.map((step, i) => (
+          <li class="min-w-0 border-t border-[var(--color-line)] pt-4">
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-sun-deep)]">
+              {String(i + 1).padStart(2, '0')}
+            </p>
+            <h3 class="mt-2 font-display text-xl font-bold">{step.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <h2 class="max-w-3xl font-display text-3xl font-bold sm:text-4xl">Mekkora rendszer kell a házadra?</h2>
+    <p class="mt-4 max-w-2xl text-[var(--color-ink-soft)]">
+      Az éves áramfogyasztástól (kWh, az áramszámlán látható), a tető méretétől és tájolásától, és attól függ, kell-e tároló. Tájékoztatásul: nagyságrendileg 5–6 m² tetőfelület kell egy kWp teljesítményhez.
+    </p>
+    <a
+      href="/kalkulator"
+      class="mt-6 inline-flex rounded-md bg-[var(--color-sun)] px-5 py-3 text-sm font-semibold text-white no-underline transition hover:bg-[var(--color-sun-deep)]"
+    >
+      Napelem kalkulátor
+    </a>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+    <h2 class="max-w-3xl font-display text-3xl font-bold sm:text-4xl">Megéri-e tárolóval?</h2>
+    <p class="mt-4 max-w-2xl text-[var(--color-ink-soft)]">
+      A tároló akkor hoz többet, ha este és éjjel sok áramot fogyasztasz, és tartalék áramellátást is ad áramszünet esetén, de nem minden háznál térül meg gyorsabban, ezért a felmérésnél a fogyasztási szokásaid alapján javasolunk.
+    </p>
+  </section>
+
+  <References />
+
+  <section class="mx-auto max-w-3xl px-4 py-4 sm:px-6" aria-labelledby="gyik-cim">
+    <h2 id="gyik-cim" class="font-display text-3xl font-bold sm:text-4xl">Gyakori kérdések</h2>
+    <div class="mt-8 space-y-4">
+      {
+        faqs.map((item) => (
+          <details class="group rounded-xl border border-[var(--color-line)] bg-white/70 px-5 py-4">
+            <summary class="cursor-pointer list-none font-display text-lg font-bold marker:content-none">
+              <span class="flex items-start justify-between gap-4">
+                {item.q}
+                <span class="mt-1 shrink-0 text-[var(--color-sun-deep)] transition group-open:rotate-45">+</span>
+              </span>
+            </summary>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 pb-24 pt-16 sm:px-6">
+    <p class="mb-8 text-lg text-[var(--color-ink-soft)]">Felméréstől az átadásig egy kézből intézzük.</p>
+    <QuoteForm />
+  </section>
+</BaseLayout>
