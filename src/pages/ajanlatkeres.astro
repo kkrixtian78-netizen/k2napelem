@@ -398,6 +398,8 @@ const fieldClass =
           const title = success.querySelector('h2') as HTMLElement | null;
           title?.focus();
           success.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const conversion = await import(/* @vite-ignore */ '/scripts/ajanlatkeres-conversion.js');
+          conversion.sendAjanlatkeresConversion();
         }
       } catch {
         if (error) {
