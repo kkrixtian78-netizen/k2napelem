@@ -13,6 +13,7 @@ export const site = {
   googleBusinessUrl: 'https://share.google/WkhDZrxtdrCk8DQZV',
   whatsapp: '+36 30 2677 665',
   whatsappHref: 'https://wa.me/36302677665',
+  facebookHref: 'https://www.facebook.com/profile.php?id=61592596097072',
   serviceArea: 'Országos lefedettség — központ: Pócsmegyer',
   gtmId: import.meta.env.PUBLIC_GTM_ID || 'GTM-M6LP3FTV',
   // Formspree AJAX endpoint (overridable on Vercel via FORM_ENDPOINT).
