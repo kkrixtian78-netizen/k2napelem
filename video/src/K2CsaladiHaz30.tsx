@@ -204,10 +204,17 @@ function Scene1() {
 
   return (
     <AbsoluteFill style={{ opacity, justifyContent: "center", alignItems: "center" }}>
-      <div style={{ width: 780, ...riseStyle(frame, 0) }}>
-        <Caption textStyle={{ textAlign: "center", fontSize: 70 }}>
-          Még mindig drága a villanyszámla?
-        </Caption>
+      <div style={{ width: 780, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={riseStyle(frame, 0)}>
+          <Caption textStyle={{ textAlign: "center", fontSize: 64 }}>
+            Eleged van az egyre magasabb villanyszámlából?
+          </Caption>
+        </div>
+        <div style={riseStyle(frame, FPS)}>
+          <Caption textStyle={{ textAlign: "center", fontSize: 64 }}>
+            Pedig ez csak egyre magasabb lesz!
+          </Caption>
+        </div>
       </div>
     </AbsoluteFill>
   );
@@ -227,19 +234,6 @@ function Scene2() {
       <div
         style={{
           position: "absolute",
-          top: SAFE.top,
-          left: 0,
-          right: 0,
-          display: "flex",
-          justifyContent: "center",
-          ...riseStyle(local, 0),
-        }}
-      >
-        <Img src={staticFile("k2-logo.webp")} style={{ width: 820, height: "auto" }} />
-      </div>
-      <div
-        style={{
-          position: "absolute",
           left: SAFE.left,
           right: SAFE.right,
           bottom: SAFE.bottom,
@@ -248,11 +242,13 @@ function Scene2() {
           gap: 14,
         }}
       >
-        <div style={riseStyle(local, 6)}>
-          <Caption>Napelem és tároló családi házra.</Caption>
+        <div style={riseStyle(local, 0)}>
+          <Caption>Mi tudjuk a megoldást!</Caption>
         </div>
-        <div style={riseStyle(local, 12)}>
-          <Caption>Felméréstől az átadásig egy kézből.</Caption>
+        <div style={riseStyle(local, 6)}>
+          <Caption textStyle={{ fontSize: 52, lineHeight: 1.16 }}>
+            Napelem és energiatároló családi házra. Felméréstől az átadásig egy kézből.
+          </Caption>
         </div>
       </div>
     </AbsoluteFill>
@@ -304,8 +300,24 @@ function Scene3() {
 
   const local = frame - 270;
 
+  const example = local - FPS;
+
   return (
     <AbsoluteFill style={{ opacity }}>
+      <div
+        style={{
+          position: "absolute",
+          left: SAFE.left,
+          right: SAFE.right,
+          top: SAFE.top,
+        }}
+      >
+        <div style={riseStyle(local, 0)}>
+          <Caption textStyle={{ fontSize: 52, lineHeight: 1.16 }}>
+            Ennek a tulajdonosnak már elege lett, és neki már megépítettük:
+          </Caption>
+        </div>
+      </div>
       <div
         style={{
           position: "absolute",
@@ -317,14 +329,14 @@ function Scene3() {
           gap: 16,
         }}
       >
-        <div style={riseStyle(local, 0)}>
+        <div style={riseStyle(local, FPS)}>
           <Caption textStyle={{ fontSize: 64 }}>10 kWp családi ház, Pest megye</Caption>
         </div>
-        <div style={riseStyle(local, 6)}>
-          <StatCard label="Számla előtte" value={billText(local)} />
+        <div style={riseStyle(local, FPS + 6)}>
+          <StatCard label="Számla előtte" value={billText(example)} />
         </div>
-        <div style={riseStyle(local, 12)}>
-          <StatCard label="Megtakarítás" value={savingText(local)} highlight />
+        <div style={riseStyle(local, FPS + 12)}>
+          <StatCard label="Megtakarítás" value={savingText(example)} highlight />
         </div>
         <p
           style={{
@@ -337,6 +349,7 @@ function Scene3() {
             background: "rgba(28, 42, 48, 0.62)",
             borderRadius: 14,
             padding: "14px 18px",
+            ...riseStyle(local, FPS + 18),
           }}
         >
           Valós példa, tájékoztató jellegű. A megtakarítás a fogyasztástól függ.
@@ -390,6 +403,32 @@ const STEPS = [
   "Tervezés, engedélyek: mi intézzük",
   "Telepítés 1–2 nap alatt",
 ] as const;
+
+function HandoverLogo() {
+  const frame = useCurrentFrame();
+  const opacity = textOpacity(frame, 450, 780, true, true);
+  if (opacity <= 0) {
+    return null;
+  }
+
+  return (
+    <AbsoluteFill style={{ opacity }}>
+      <div
+        style={{
+          position: "absolute",
+          top: SAFE.top,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          ...riseStyle(frame - 450, 0),
+        }}
+      >
+        <Img src={staticFile("k2-logo.webp")} style={{ width: 640, height: "auto" }} />
+      </div>
+    </AbsoluteFill>
+  );
+}
 
 function Scene4() {
   const frame = useCurrentFrame();
@@ -548,7 +587,7 @@ function Scene6() {
           src={staticFile("k2-logo.webp")}
           style={{ width: 940, height: "auto", ...riseStyle(motion, 0) }}
         />
-        <div style={{ ...riseStyle(motion, 6), width: 680 }}>
+        <div style={{ ...riseStyle(motion, 6), width: 860 }}>
           <div
             style={{
               background: theme.sun,
@@ -556,13 +595,13 @@ function Scene6() {
               padding: "22px 28px",
               fontFamily: fontDisplay,
               fontWeight: 800,
-              fontSize: 64,
-              lineHeight: 1.12,
+              fontSize: 52,
+              lineHeight: 1.16,
               letterSpacing: "-0.02em",
               color: theme.white,
             }}
           >
-            Kérj kötelezettség nélküli árajánlatot!
+            Kérj kötelezettség nélküli ajánlatot vagy kalkulálj azonnal a weboldalunkon!
           </div>
         </div>
         <div
@@ -601,6 +640,7 @@ export function K2CsaladiHaz30() {
       <HeroPhoto />
       <HousePhoto />
       <HandoverPhoto />
+      <HandoverLogo />
       <Scene1 />
       <Scene2 />
       <Scene3 />
