@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render K2CsaladiHaz30 out/k2napelem-csaladi-haz-30s.mp4"
+    "render": "remotion render K2CsaladiHaz30 out/k2napelem-csaladi-haz-30s.mp4 --muted"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",

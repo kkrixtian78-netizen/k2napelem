@@ -2,7 +2,6 @@ const SHOW_REVIEW_QUOTE = false;
 
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame } from "remotion";
 import type { CSSProperties, ReactNode } from "react";
-import { OptionalAudio } from "./audio";
 import { fontDisplay, fontSans } from "./fonts";
 import { FADE, SAFE, theme } from "./theme";
 
@@ -599,7 +598,6 @@ function Scene6() {
 export function K2CsaladiHaz30() {
   return (
     <AbsoluteFill style={{ background: theme.ink, fontFamily: fontSans, overflow: "hidden" }}>
-      <OptionalAudio />
       <HeroPhoto />
       <HousePhoto />
       <HandoverPhoto />
