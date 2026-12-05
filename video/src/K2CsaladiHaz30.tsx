@@ -229,6 +229,12 @@ function Scene2() {
 
   const local = frame - 120;
 
+  const lines = [
+    "Függetlenedj teljesen!",
+    "Akár sziget üzemű rendszer is!",
+    "Ne légy a szolgáltatóknak kiszolgáltatva!",
+  ] as const;
+
   return (
     <AbsoluteFill style={{ opacity }}>
       <div
@@ -236,7 +242,7 @@ function Scene2() {
           position: "absolute",
           left: SAFE.left,
           right: SAFE.right,
-          bottom: SAFE.bottom,
+          top: SAFE.top,
           display: "flex",
           flexDirection: "column",
           gap: 14,
@@ -245,11 +251,16 @@ function Scene2() {
         <div style={riseStyle(local, 0)}>
           <Caption>Mi tudjuk a megoldást!</Caption>
         </div>
-        <div style={riseStyle(local, 6)}>
-          <Caption textStyle={{ fontSize: 52, lineHeight: 1.16 }}>
+        <div style={riseStyle(local, 8)}>
+          <Caption textStyle={{ fontSize: 60, lineHeight: 1.14 }}>
             Napelem és energiatároló családi házra. Felméréstől az átadásig egy kézből.
           </Caption>
         </div>
+        {lines.map((line, index) => (
+          <div key={line} style={riseStyle(local, 22 + index * 14)}>
+            <Caption textStyle={{ fontSize: 60, lineHeight: 1.14 }}>{line}</Caption>
+          </div>
+        ))}
       </div>
     </AbsoluteFill>
   );
@@ -313,8 +324,8 @@ function Scene3() {
         }}
       >
         <div style={riseStyle(local, 0)}>
-          <Caption textStyle={{ fontSize: 52, lineHeight: 1.16 }}>
-            Ennek a tulajdonosnak már elege lett, és neki már megépítettük:
+          <Caption textStyle={{ fontSize: 48, lineHeight: 1.16 }}>
+            Ezeknek a tulajdonosoknak már elege lett... nekik már megépült a rendszerük:
           </Caption>
         </div>
       </div>
@@ -354,6 +365,25 @@ function Scene3() {
         >
           Valós példa, tájékoztató jellegű. A megtakarítás a fogyasztástól függ.
         </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 6 }}>
+          {(
+            [
+              ["Családi ház a Szentendrei szigeten", 46],
+              ["8 kWp napelem + energiatároló - Sziget üzem.", 40],
+              ["Számla előtte kb. 38 000 Ft/hó", 44],
+              ["Számla utánna 0 Ft.", 48],
+            ] as const
+          ).map(([line, size], index) => (
+            <div key={line} style={riseStyle(local, FPS + 48 + index * 10)}>
+              <Caption
+                textStyle={{ fontSize: size, lineHeight: 1.14 }}
+                style={index === 3 ? { background: theme.sun } : undefined}
+              >
+                {line}
+              </Caption>
+            </div>
+          ))}
+        </div>
       </div>
     </AbsoluteFill>
   );
@@ -398,7 +428,7 @@ function StatCard({ label, value, highlight = false }: { label: string; value: s
 }
 
 const STEPS = [
-  "Visszahívjuk 24 órán belül",
+  "24 órán belül visszahívunk!",
   "Felmérés + árajánlat",
   "Tervezés, engedélyek: mi intézzük",
   "Telepítés 1–2 nap alatt",
