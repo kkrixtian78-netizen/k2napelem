@@ -248,16 +248,16 @@ function Scene2() {
           gap: 14,
         }}
       >
-        <div style={{ ...riseStyle(local, 0), marginBottom: 28 }}>
+        <div style={{ ...riseStyle(local, 0), marginBottom: 72 }}>
           <Caption>Mi tudjuk a megoldást!</Caption>
         </div>
-        <div style={riseStyle(local, 8)}>
+        <div style={riseStyle(local, 18)}>
           <Caption textStyle={{ fontSize: 60, lineHeight: 1.14 }}>
             Napelem és energiatároló családi házra. Felméréstől az átadásig egy kézből.
           </Caption>
         </div>
         {lines.map((line, index) => (
-          <div key={line} style={riseStyle(local, 22 + index * 14)}>
+          <div key={line} style={riseStyle(local, 40 + index * 22)}>
             <Caption
               textStyle={{
                 fontSize: 60,
