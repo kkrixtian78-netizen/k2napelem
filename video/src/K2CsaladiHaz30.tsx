@@ -248,7 +248,7 @@ function Scene2() {
           gap: 14,
         }}
       >
-        <div style={riseStyle(local, 0)}>
+        <div style={{ ...riseStyle(local, 0), marginBottom: 28 }}>
           <Caption>Mi tudjuk a megoldást!</Caption>
         </div>
         <div style={riseStyle(local, 8)}>
@@ -258,7 +258,15 @@ function Scene2() {
         </div>
         {lines.map((line, index) => (
           <div key={line} style={riseStyle(local, 22 + index * 14)}>
-            <Caption textStyle={{ fontSize: 60, lineHeight: 1.14 }}>{line}</Caption>
+            <Caption
+              textStyle={{
+                fontSize: 60,
+                lineHeight: 1.14,
+                color: line === "Akár sziget üzemű rendszer is!" ? theme.sun : theme.white,
+              }}
+            >
+              {line}
+            </Caption>
           </div>
         ))}
       </div>
@@ -543,6 +551,7 @@ function Scene5() {
 
   const local = frame - 630;
   const lines = ["15+ év tapasztalat", "300+ lakossági rendszer"] as const;
+  const intro = ["Pályázattal, támogatással szeretnéd?", "Ha szeretnéd, ezt is megcsináljuk helyetted!"] as const;
 
   return (
     <AbsoluteFill style={{ opacity }}>
@@ -557,18 +566,23 @@ function Scene5() {
           gap: 14,
         }}
       >
+        {intro.map((line, index) => (
+          <div key={line} style={riseStyle(local, index * 16)}>
+            <Caption textStyle={{ fontSize: 52, lineHeight: 1.14 }}>{line}</Caption>
+          </div>
+        ))}
         {lines.map((line, index) => (
-          <div key={line} style={riseStyle(local, index * 6)}>
+          <div key={line} style={riseStyle(local, 40 + index * 6)}>
             <Caption>{line}</Caption>
           </div>
         ))}
-        <div style={riseStyle(local, 12)}>
+        <div style={riseStyle(local, 52)}>
           <Caption>
             <span style={{ color: theme.sun }}>★★★★★</span> Google-értékelések
           </Caption>
         </div>
         {SHOW_REVIEW_QUOTE ? (
-          <div style={riseStyle(local, 18)}>
+          <div style={riseStyle(local, 64)}>
             <Caption textStyle={{ fontFamily: fontSans, fontWeight: 600, fontSize: 36, lineHeight: 1.35 }}>
               „Jó minőség, kedvező ár, rugalmasság. 2x választottam már őket." (Karászi Mihály)
             </Caption>
