@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /tervezo
+Disallow: /api/tervezo/
 
 Sitemap: https://www.k2napelem.hu/sitemap-index.xml

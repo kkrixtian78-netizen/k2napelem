@@ -12,6 +12,7 @@ interface Props {
   description: string;
   ogImage?: string;
   canonicalPath?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -19,6 +20,7 @@ const {
   description,
   ogImage = '/images/hero-roof.jpeg',
   canonicalPath = Astro.url.pathname.replace(/\/$/, '') || '/',
+  noindex = false,
 } = Astro.props;
 
 const canonical = new URL(canonicalPath === '/' ? '/' : canonicalPath, site.url).toString();
@@ -32,6 +34,7 @@ const fullTitle = title.includes(site.name) ? title : `${title} | ${site.name}`;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href="/images/favicon.png" />
