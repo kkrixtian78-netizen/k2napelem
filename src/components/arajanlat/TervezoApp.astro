@@ -38,18 +38,32 @@ const start = { lat: 47.6472, lng: 19.1478 };
       </button>
     </div>
     <p class="text-sm text-[var(--color-ink-soft)]" data-status>
-      A műholdkép a helyi .env böngészőkulcsa után jelenik meg. Kulcs nélkül a mintaház mutatja a tetőfelületeket.
+      A műholdkép a helyi .env böngészőkulcsa után jelenik meg. A paneleket te rakod a tetőre.
     </p>
   </form>
 
   <div class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-white/70">
+    <div class="flex flex-wrap gap-2 border-b border-[var(--color-line)] bg-white/80 p-2">
+      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place>
+        Panel lerakása
+      </button>
+      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-rotate>
+        Forgatás
+      </button>
+      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-delete>
+        Törlés
+      </button>
+      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-clear>
+        Mind törlése
+      </button>
+    </div>
     <div class="h-[420px]" data-map></div>
   </div>
 
   <section class="lg:col-span-2 grid gap-4" data-result hidden>
-    <div class="grid gap-3 sm:grid-cols-4">
+    <div class="grid gap-3 sm:grid-cols-3">
       <article class="rounded-xl bg-white/80 p-4">
-        <p class="text-xs text-[var(--color-ink-soft)]">Panel, becslés</p>
+        <p class="text-xs text-[var(--color-ink-soft)]">Lerakott panel</p>
         <p class="font-display text-3xl font-bold" data-panels>0</p>
       </article>
       <article class="rounded-xl bg-white/80 p-4">
@@ -59,10 +73,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
       <article class="rounded-xl bg-white/80 p-4">
         <p class="text-xs text-[var(--color-ink-soft)]">Éves termelés</p>
         <p class="font-display text-3xl font-bold"><span data-kwh>0</span> kWh</p>
-      </article>
-      <article class="rounded-xl bg-white/80 p-4">
-        <p class="text-xs text-[var(--color-ink-soft)]">Google kiosztás</p>
-        <p class="font-display text-3xl font-bold" data-google>0</p>
       </article>
     </div>
     <p class="text-sm text-[var(--color-ink-soft)]" data-note></p>
@@ -78,8 +88,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
             <th class="px-3 py-2 font-medium">Tájolás</th>
             <th class="px-3 py-2 font-medium">Terület</th>
             <th class="px-3 py-2 font-medium">Napóra</th>
-            <th class="px-3 py-2 font-medium">Panel</th>
-            <th class="px-3 py-2 font-medium">kWh/év</th>
           </tr>
         </thead>
         <tbody data-rows></tbody>
@@ -89,6 +97,10 @@ const start = { lat: 47.6472, lng: 19.1478 };
 </div>
 
 <script define:vars={{ browserKey, start }}>
+  const PANEL_W = 1.134;
+  const PANEL_H = 1.916;
+  const PANEL_WATT = 450;
+  const YIELD = 1150;
   const root = document.querySelector('[data-tervezo]');
   const form = root.querySelector('[data-tervezo-form]');
   const status = root.querySelector('[data-status]');
@@ -98,28 +110,149 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
+  const placeButton = root.querySelector('[data-place]');
   let map = null;
   let marker = null;
+  let currentPlan = null;
+  let panels = [];
+  let selected = null;
+  let placing = false;
+  let drag = null;
+  let suppressClick = false;
+  let nextId = 1;
 
   function setStatus(text) {
     status.textContent = text;
   }
 
-  function show(plan) {
-    result.hidden = false;
-    root.querySelector('[data-panels]').textContent = String(plan.panels);
-    root.querySelector('[data-kwp]').textContent = String(plan.kwp);
-    root.querySelector('[data-kwh]').textContent = plan.yearlyKwh.toLocaleString('hu-HU');
-    root.querySelector('[data-google]').textContent = String(plan.googlePanels);
-    const when = plan.imageryDate ? ` Felvétel: ${plan.imageryDate}.` : '';
-    const kind = plan.source === 'minta' ? 'Ez mintaház, nem a valós tető.' : 'A valós ház tetőfelületei.';
-    root.querySelector('[data-note]').textContent = `${kind}${when} ${plan.note}`;
+  function roofFactor(azimuth, pitch) {
+    const turn = ((azimuth % 360) + 360) % 360;
+    const fromSouth = Math.min(Math.abs(turn - 180), 360 - Math.abs(turn - 180));
+    const azimuthFactor = fromSouth <= 25 ? 1 : fromSouth <= 50 ? 0.9 : fromSouth <= 80 ? 0.75 : fromSouth <= 110 ? 0.55 : 0.25;
+    const pitchFactor = pitch >= 15 && pitch <= 45 ? 1 : pitch < 15 ? 0.9 : 0.85;
+    return azimuthFactor * pitchFactor;
+  }
+
+  function offset(lat, lng, eastM, northM) {
+    const latRad = (lat * Math.PI) / 180;
+    return {
+      lat: lat + northM / 111320,
+      lng: lng + eastM / (111320 * Math.cos(latRad)),
+    };
+  }
+
+  function corners(lat, lng, azimuth, pitch) {
+    const groundH = Math.max(0.45, PANEL_H * Math.cos((pitch * Math.PI) / 180));
+    const halfW = PANEL_W / 2;
+    const halfH = groundH / 2;
+    const eave = ((azimuth + 90) * Math.PI) / 180;
+    const up = ((azimuth + 180) * Math.PI) / 180;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([across, along]) => {
+      const east = across * halfW * Math.sin(eave) + along * halfH * Math.sin(up);
+      const north = across * halfW * Math.cos(eave) + along * halfH * Math.cos(up);
+      return offset(lat, lng, east, north);
+    });
+  }
+
+  function nearestSegment(lat, lng) {
+    const segments = currentPlan?.segments || [];
+    let best = null;
+    let bestDistance = Infinity;
+    for (const segment of segments) {
+      if (!segment.center) continue;
+      const dLat = segment.center.lat - lat;
+      const dLng = segment.center.lng - lng;
+      const distance = dLat * dLat + dLng * dLng;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = segment;
+      }
+    }
+    return best;
+  }
+
+  function paint(panel) {
+    const on = panel === selected;
+    panel.polygon.setOptions({
+      paths: corners(panel.lat, panel.lng, panel.azimuth, panel.pitch),
+      fillColor: on ? '#9a6412' : '#c9841d',
+      fillOpacity: 0.9,
+      strokeColor: '#ffffff',
+      strokeWeight: on ? 3 : 1,
+    });
+  }
+
+  function refreshCount() {
+    const count = panels.length;
+    root.querySelector('[data-panels]').textContent = String(count);
+    const kwp = Math.round(count * (PANEL_WATT / 1000) * 10) / 10;
+    root.querySelector('[data-kwp]').textContent = String(kwp);
+    const yearly = panels.reduce((sum, panel) => sum + (PANEL_WATT / 1000) * YIELD * roofFactor(panel.azimuth, panel.pitch), 0);
+    root.querySelector('[data-kwh]').textContent = Math.round(yearly).toLocaleString('hu-HU');
+    if (!count || !currentPlan) {
+      quoteLink.hidden = true;
+      return;
+    }
     const params = new URLSearchParams();
     params.set('tema', 'napelem');
-    params.set('panelek', String(plan.panels || 1));
-    if (plan.source !== 'minta' && plan.address) params.set('cim', plan.address);
+    params.set('panelek', String(count));
+    if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
     quoteLink.href = `/arajanlat?${params.toString()}`;
     quoteLink.hidden = false;
+  }
+
+  function select(panel) {
+    selected = panel;
+    for (const item of panels) paint(item);
+  }
+
+  function clearPanels() {
+    for (const panel of panels) panel.polygon.setMap(null);
+    panels = [];
+    selected = null;
+    refreshCount();
+  }
+
+  function addPanel(lat, lng) {
+    if (!map) return;
+    const segment = nearestSegment(lat, lng);
+    const panel = {
+      id: nextId++,
+      lat,
+      lng,
+      azimuth: segment ? segment.azimuthDegrees : 180,
+      pitch: segment ? segment.pitchDegrees : 30,
+      polygon: null,
+    };
+    panel.polygon = new window.google.maps.Polygon({ map, clickable: true, zIndex: 2 });
+    panel.polygon.addListener('click', (event) => {
+      if (event.stop) event.stop();
+      suppressClick = true;
+      select(panel);
+    });
+    panel.polygon.addListener('mousedown', (event) => {
+      if (event.domEvent) event.domEvent.preventDefault();
+      select(panel);
+      drag = {
+        panel,
+        startLat: event.latLng.lat(),
+        startLng: event.latLng.lng(),
+        originLat: panel.lat,
+        originLng: panel.lng,
+      };
+      map.setOptions({ draggable: false });
+    });
+    panels.push(panel);
+    paint(panel);
+    select(panel);
+    refreshCount();
+  }
+
+  function show(plan) {
+    currentPlan = plan;
+    clearPanels();
+    result.hidden = false;
+    root.querySelector('[data-note]').textContent = 'A panel a közeli tető dőlését és tájolását kapja. Kattintással rakod le, húzással mozgatod, a Forgatás 90 fokot fordít.';
     rows.replaceChildren();
     for (const segment of plan.segments) {
       const tr = document.createElement('tr');
@@ -130,8 +263,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
         `${segment.facing} (${segment.azimuthDegrees}°)`,
         `${segment.areaM2} m²`,
         String(segment.sunshineHours),
-        String(segment.panels),
-        segment.yearlyKwh.toLocaleString('hu-HU'),
       ];
       for (const text of cells) {
         const td = document.createElement('td');
@@ -152,6 +283,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
         map.setZoom(19);
       }
     }
+    refreshCount();
   }
 
   async function loadHouse(body) {
@@ -167,7 +299,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     show(payload);
-    setStatus(payload.address || 'A ház megvan.');
+    setStatus('Kapcsold be a Panel lerakását, és kattints a tetőre.');
   }
 
   form.addEventListener('submit', (event) => {
@@ -176,12 +308,45 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const address = String(data.get('address') || '').trim();
     const lat = Number(data.get('lat'));
     const lng = Number(data.get('lng'));
-    const body = address ? { address } : { lat, lng };
-    loadHouse(body);
+    loadHouse(address ? { address } : { lat, lng });
   });
 
   root.querySelector('[data-sample]').addEventListener('click', () => {
     loadHouse({ sample: true });
+  });
+
+  function setPlacing(next) {
+    placing = next;
+    placeButton.classList.toggle('bg-[var(--color-sun)]', placing);
+    placeButton.classList.toggle('text-white', placing);
+    placeButton.setAttribute('aria-pressed', placing ? 'true' : 'false');
+  }
+
+  placeButton.addEventListener('click', () => {
+    setPlacing(!placing);
+    setStatus(placing ? 'Kattints a tetőre: oda kerül egy panel.' : 'A lerakás ki van kapcsolva. A térkép mozgatható.');
+  });
+
+  root.querySelector('[data-rotate]').addEventListener('click', () => {
+    const panel = selected || panels[panels.length - 1];
+    if (!panel) return;
+    panel.azimuth = (panel.azimuth + 90) % 360;
+    select(panel);
+    refreshCount();
+  });
+
+  root.querySelector('[data-delete]').addEventListener('click', () => {
+    const panel = selected || panels[panels.length - 1];
+    if (!panel) return;
+    panel.polygon.setMap(null);
+    panels = panels.filter((item) => item !== panel);
+    selected = panels[panels.length - 1] || null;
+    if (selected) paint(selected);
+    refreshCount();
+  });
+
+  root.querySelector('[data-clear]').addEventListener('click', () => {
+    clearPanels();
   });
 
   if (!browserKey) {
@@ -198,16 +363,28 @@ const start = { lat: 47.6472, lng: 19.1478 };
         zoom: 19,
         mapTypeId: 'satellite',
         tilt: 0,
+        gestureHandling: 'greedy',
       });
       marker = new maps.Marker({ map, position: start });
       map.addListener('click', (event) => {
-        const lat = event.latLng.lat();
-        const lng = event.latLng.lng();
-        marker.setPosition({ lat, lng });
-        latInput.value = lat.toFixed(5);
-        lngInput.value = lng.toFixed(5);
-        form.querySelector('[name="address"]').value = '';
-        loadHouse({ lat, lng });
+        if (suppressClick) {
+          suppressClick = false;
+          return;
+        }
+        if (!placing) return;
+        addPanel(event.latLng.lat(), event.latLng.lng());
+      });
+      map.addListener('mousemove', (event) => {
+        if (!drag) return;
+        drag.panel.lat = drag.originLat + (event.latLng.lat() - drag.startLat);
+        drag.panel.lng = drag.originLng + (event.latLng.lng() - drag.startLng);
+        paint(drag.panel);
+      });
+      map.addListener('mouseup', () => {
+        if (!drag) return;
+        drag = null;
+        suppressClick = true;
+        map.setOptions({ draggable: true });
       });
     };
     document.head.append(script);

@@ -11,7 +11,7 @@ A cím a helyi szerveren megy a Google Geocodingra, utána a Solar API `building
 - `GOOGLE_MAPS_SERVER_KEY` — a K2 tervezo szerver kulcsa, Geocoding és Solar korláttal
 - `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` — a Térképolvasó kulcs, csak Maps JavaScript, és a webhelyek között ott a `http://127.0.0.1:4321/*`
 
-Kulcs nélkül a Mintaház gomb egy kétfelületes tetőt mutat. A kész becslésnél az **Ezzel a panelszámmal új ajánlat** gomb a napelemes ajánlatot nyitja meg, a panelszámmal és a címmel. A tető típusát ott kell kiválasztani.
+Kulcs nélkül a Mintaház gomb egy kétfelületes tetőt mutat. A panelszámot nem a tető területe adja. A **Panel lerakása** után a műholdképre kattintva kerül fel egy 450 W-os modul, húzással mozgatható, a **Forgatás** 90 fokot fordít. Az **Ezzel a panelszámmal új ajánlat** a lerakott darabszámot és a címet viszi át. A tető típusát az ajánlaton kell kiválasztani.
 
 ## Hol van a munka
 
