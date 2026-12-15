@@ -7,6 +7,7 @@ function collect(plan: PlanSnapshot): PlanPoint[] {
     for (const panel of surface.panels) points.push(...panel);
     if (surface.dc) points.push(...surface.dc);
   }
+  for (const route of plan.dcStrings || []) points.push(...route);
   for (const point of Object.values(plan.gear)) {
     if (point) points.push(point);
   }
@@ -98,17 +99,18 @@ export default function PlanPage({ plan, number }: { plan: PlanSnapshot; number:
             />
           )),
         )}
-        {plan.surfaces.map((surface, index) =>
-          surface.dc && surface.dc.length >= 2 ? (
-            <polyline
-              key={`dc-${index}`}
-              points={line(surface.dc.map(xy))}
-              fill="none"
-              stroke="#e10600"
-              strokeWidth="2"
-              strokeOpacity="0.85"
-            />
-          ) : null,
+        {(plan.dcStrings?.length ? plan.dcStrings : plan.surfaces.map((surface) => surface.dc).filter((route) => route && route.length >= 2)).map(
+          (route, index) =>
+            route && route.length >= 2 ? (
+              <polyline
+                key={`dc-${index}`}
+                points={line(route.map(xy))}
+                fill="none"
+                stroke="#e10600"
+                strokeWidth="2"
+                strokeOpacity="0.85"
+              />
+            ) : null,
         )}
         {plan.ac && plan.ac.length >= 2 ? (
           <polyline points={line(plan.ac.map(xy))} fill="none" stroke="#222222" strokeWidth="2.4" />
@@ -128,7 +130,7 @@ export default function PlanPage({ plan, number }: { plan: PlanSnapshot; number:
         })}
       </svg>
       <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-        A végleges ajánlat nyomtatásakor ez külön oldal. A sötét téglalapok a lerakott panelek, a piros vonal a DC kábel, a sötét vonal az AC kábel.
+        A végleges ajánlat nyomtatásakor ez külön oldal. A sötét téglalapok a lerakott panelek, minden piros vonal egy sztring DC kábele, a sötét vonal az AC kábel.
       </p>
     </section>
   );

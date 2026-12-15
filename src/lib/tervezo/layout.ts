@@ -90,6 +90,17 @@ export const CABLE_ALLOWANCE = {
   pairOffsetM: 0.18,
 };
 
+/** A DC vége az inverter. Az új rajz hozzáfűzi, a meglévő út utolsó pontját odateszi. */
+export function anchorPathEnd(points: LngLat[], end: LngLat | null, mode: 'append' | 'move'): LngLat[] | null {
+  const path = points
+    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
+    .map((point) => ({ lat: point.lat, lng: point.lng }));
+  if (!end) return path.length >= 2 ? path : null;
+  if (mode === 'append' || path.length < 2) path.push({ lat: end.lat, lng: end.lng });
+  else path[path.length - 1] = { lat: end.lat, lng: end.lng };
+  return path.length >= 2 ? path : null;
+}
+
 /** Térképi hossz + függőleges szakasz + bekötés, majd 10% hajlítás. */
 export function installedCableM(horizontalM: number, verticalM: number) {
   if (horizontalM <= 0) return 0;

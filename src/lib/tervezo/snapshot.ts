@@ -29,6 +29,8 @@ export type PlanSnapshot = {
     storage: PlanPoint | null;
   };
   ac: PlanPoint[] | null;
+  /** Minden sztring saját DC útja. Az első pont az indulás, az utolsó az inverter. */
+  dcStrings?: PlanPoint[][];
 };
 
 function point(value: unknown): PlanPoint | null {
@@ -85,6 +87,7 @@ export function readPlan(value: unknown): PlanSnapshot | null {
   }
   if (!surfaces.length) return null;
   const gearRaw = raw.gear && typeof raw.gear === 'object' ? raw.gear : {};
+  const dcStrings = readDcStrings(raw, surfaces);
   const panelCount = surfaces.reduce((sum, surface) => sum + surface.panels.length, 0);
   const kwp = surfaces.reduce((sum, surface) => sum + surface.kwp, 0);
   return {
@@ -106,5 +109,17 @@ export function readPlan(value: unknown): PlanSnapshot | null {
       storage: point((gearRaw as PlanSnapshot['gear']).storage),
     },
     ac: path(raw.ac, 2, 40),
+    dcStrings,
   };
+}
+
+function readDcStrings(raw: Partial<PlanSnapshot>, surfaces: PlanSurface[]) {
+  const direct = raw.dcStrings;
+  const source = Array.isArray(direct) && direct.length ? direct : surfaces.map((surface) => surface.dc);
+  const strings: PlanPoint[][] = [];
+  for (const item of source.slice(0, 12)) {
+    const route = path(item, 2, 40);
+    if (route) strings.push(route);
+  }
+  return strings;
 }
