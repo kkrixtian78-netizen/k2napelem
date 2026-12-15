@@ -52,7 +52,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
           Mintaház
         </button>
       </div>
-      <p class="text-sm text-[var(--color-ink-soft)]">A térkép jelölője húzható. Ha a cím nem a jó házra esik, húzd a jelölőt a tetőre: a tető onnan töltődik.</p>
+      <p class="text-sm text-[var(--color-ink-soft)]">A térkép jelölője húzható, és ott marad, ahova teszed. A színes tető a jelölőhöz legközelebbi mért ház.</p>
     </form>
 
     <div class="grid gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5">
@@ -1172,19 +1172,28 @@ const start = { lat: 47.6472, lng: 19.1478 };
     }
   }
 
-  async function loadHouse(body) {
-    setStatus('A tető adatát kérem…');
+  let houseLoad = 0;
+
+  async function loadHouse(body, pinned) {
+    const ticket = ++houseLoad;
+    const pin = pinned && Number.isFinite(Number(pinned.lat)) && Number.isFinite(Number(pinned.lng))
+      ? { lat: Number(pinned.lat), lng: Number(pinned.lng) }
+      : null;
+    setStatus(pin ? 'A jelölő a húzott ponton marad. A tetőt ehhez a ponthoz kérem.' : 'A tető adatát kérem…');
     const response = await fetch('/api/arajanlat/haz', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
     const payload = await response.json().catch(() => ({}));
+    if (ticket !== houseLoad) return;
     if (!response.ok) {
       setStatus(payload.error || 'A ház nem töltődött be.');
       return;
     }
+    if (pin) payload.center = pin;
     show(payload);
+    if (pin) setStatus('A jelölő a húzott ponton maradt. A színes tető a ponthoz legközelebbi mért ház.');
   }
 
   form.addEventListener('submit', (event) => {
@@ -1193,12 +1202,13 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const address = String(data.get('address') || '').trim();
     const lat = Number(data.get('lat'));
     const lng = Number(data.get('lng'));
-    if (pinMoved && Number.isFinite(lat) && Number.isFinite(lng)) {
-      loadHouse({ lat, lng, address });
+    const point = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+    if (pinMoved && point) {
+      loadHouse({ lat, lng, address }, point);
       return;
     }
     pinMoved = false;
-    loadHouse(address ? { address } : { lat, lng });
+    loadHouse(address ? { address } : { lat, lng }, address ? null : point);
   });
 
   form.querySelector('[name="address"]').addEventListener('input', () => {
@@ -1499,8 +1509,9 @@ const start = { lat: 47.6472, lng: 19.1478 };
         map,
         position: start,
         draggable: true,
-        title: 'A ház helye. Húzd a jó tetőre.',
-        zIndex: 8,
+        optimized: false,
+        title: 'A ház helye. Húzd a jó tetőre, ott marad.',
+        zIndex: 20,
       });
       marker.addListener('drag', () => {
         const point = markerPoint(marker);
@@ -1521,8 +1532,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
         if (current && Math.abs(current.lat - point.lat) < 1e-6 && Math.abs(current.lng - point.lng) < 1e-6) return;
         pinMoved = true;
         const address = String(form.querySelector('[name="address"]').value || '').trim();
-        setStatus('A jelölő új helyéről töltöm a tetőt. A rajzolt felületek ezzel cserélődnek.');
-        loadHouse({ lat: point.lat, lng: point.lng, address });
+        loadHouse({ lat: point.lat, lng: point.lng, address }, point);
       });
       draftLine = new maps.Polyline({ map, strokeColor: '#c9841d', strokeWeight: 3, path: [] });
       cableDraftLine = new maps.Polyline({ map, strokeColor: '#e10600', strokeWeight: 4, path: [], clickable: false, zIndex: 4 });

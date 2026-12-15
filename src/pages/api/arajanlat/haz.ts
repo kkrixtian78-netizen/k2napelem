@@ -118,6 +118,7 @@ export const POST: APIRoute = async ({ request }) => {
       outlines = null;
     }
     const plan: HousePlan = planFromInsights(house.body, 'google', label, outlines);
+    if (hasPoint) plan.center = { lat, lng };
     if (!plan.segments.length) return json(openOnMap(plan.center.lat, plan.center.lng, label));
     return json(plan);
   } catch {
