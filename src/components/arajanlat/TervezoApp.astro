@@ -353,7 +353,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
         else extendDcDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() }, false);
         return;
       }
-      if (mode === 'draw' || mode === 'cable' || places[mode]) return;
+      if (places[mode]) {
+        if (event.stop) event.stop();
+        placeArmed({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+        return;
+      }
+      if (mode === 'draw' || mode === 'cable') return;
       if (event.stop) event.stop();
       item.on = !item.on;
       paintCell(item);
@@ -1067,6 +1072,33 @@ const start = { lat: 47.6472, lng: 19.1478 };
     refreshRoutes();
   }
 
+  function ensureGearChoice(kind) {
+    const select = kind === 'storage' ? storageSelect : inverterSelect;
+    if (select.value) return true;
+    const option = [...select.options].find((item) => item.value);
+    if (!option) return false;
+    select.value = option.value;
+    return true;
+  }
+
+  function placeArmed(point) {
+    if (mode === 'inverter' || mode === 'storage') {
+      if (!ensureGearChoice(mode) || !addPlacedUnit(mode, point)) return false;
+      const title = places[mode].title;
+      mode = 'look';
+      paintTools();
+      setStatus(`${title} a térképen van. Húzással igazíthatod. Újabbhoz kattints megint a hozzáadás gombra.`);
+      return true;
+    }
+    if (!places[mode]) return false;
+    placeGear(mode, point);
+    const title = places[mode].title;
+    mode = 'look';
+    paintTools();
+    setStatus(`${title} a térképen van. Húzással igazíthatod.`);
+    return true;
+  }
+
   function addPlacedUnit(kind, point, catalogId) {
     const select = kind === 'storage' ? storageSelect : inverterSelect;
     const chosen = catalogId || select.value;
@@ -1133,7 +1165,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
         extendDcDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() }, false);
         return;
       }
-      if (mode === 'draw' || mode === 'cable' || places[mode]) return;
+      if (places[mode]) {
+        if (event.stop) event.stop();
+        placeArmed({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+        return;
+      }
+      if (mode === 'draw' || mode === 'cable') return;
       if (event.stop) event.stop();
       selectSurface(surface.id);
     });
@@ -1361,18 +1398,37 @@ const start = { lat: 47.6472, lng: 19.1478 };
 
   for (const button of root.querySelectorAll('[data-place]')) {
     button.addEventListener('click', () => {
-      if (!map) return;
       const kind = button.dataset.place;
-      if (kind === 'storage' && !storageSelect.value) {
-        setStatus('A tároló helyéhez előbb válassz energiatárolót.');
+      if (!map) {
+        setStatus('A térkép még tölt.');
+        return;
+      }
+      if ((kind === 'inverter' || kind === 'storage') && !ensureGearChoice(kind)) {
+        setStatus(kind === 'storage' ? 'A katalógusban nincs energiatároló.' : 'A katalógusban nincs inverter.');
+        return;
+      }
+      if (kind === 'inverter' || kind === 'storage') {
+        const origin = markerPoint(marker);
+        if (!origin) {
+          stopSketch();
+          mode = kind;
+          paintTools();
+          setStatus(`Kattints a térképre: oda kerül a ${places[kind].title.toLowerCase()}.`);
+          return;
+        }
+        const count = unitList(kind).length;
+        const point = { lat: origin.lat + count * 0.00005, lng: origin.lng + 0.00015 };
+        stopSketch();
+        mode = 'look';
+        paintTools();
+        if (!addPlacedUnit(kind, point)) return;
+        setStatus(`${places[kind].title} hozzáadva a ház mellé. Húzd a helyére. Újabbhoz kattints megint a gombra.`);
         return;
       }
       stopSketch();
       mode = kind;
       paintTools();
-      setStatus(kind === 'inverter' || kind === 'storage'
-        ? `Kattints a térképre: oda kerül a kiválasztott ${places[kind].title.toLowerCase()}. Újabbhoz megint a gomb, aztán a térkép.`
-        : `Kattints a térképre: oda kerül a ${places[kind].title.toLowerCase()}. Utána húzhatod.`);
+      setStatus(`Kattints a térképre vagy a tetőre: oda kerül a ${places[kind].title.toLowerCase()}. Utána húzhatod.`);
     });
   }
 
@@ -1530,6 +1586,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
         lngInput.value = String(Math.round(point.lng * 100000) / 100000);
       });
       marker.addListener('click', (event) => {
+        if (places[mode]) {
+          if (event.stop) event.stop();
+          const at = markerPoint(marker);
+          if (at) placeArmed(at);
+          return;
+        }
         if (mode !== 'cable' || cableKind !== 'dc' || !cableDraft.length) return;
         if (event.stop) event.stop();
         const at = markerPoint(marker);
@@ -1568,20 +1630,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
           setStatus(`${cableDraft.length} pont. Zárd le a nyomvonalat, utána a töréspont húzható.`);
           return;
         }
-        if (mode === 'inverter' || mode === 'storage') {
-          if (!addPlacedUnit(mode, point)) return;
-          const title = places[mode].title;
-          mode = 'look';
-          paintTools();
-          setStatus(`${title} a térképen van. Újabbhoz kattints a hozzáadás gombra, aztán a térképre. Húzással igazíthatod.`);
-          return;
-        }
-        if (!places[mode]) return;
-        placeGear(mode, point);
-        const title = places[mode].title;
-        mode = 'look';
-        paintTools();
-        setStatus(`${title} a térképen van. Húzással igazíthatod.`);
+        if (placeArmed(point)) return;
       });
       if (currentPlan) mountPlan(currentPlan);
       else restoreSnapshot(readStoredPlan());
