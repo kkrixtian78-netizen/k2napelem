@@ -204,7 +204,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
   let cableDraftLine = null;
   let syncing = false;
   let updatingRoute = false;
-  const routes = { dc: null, ac: null };
+  const dcRoutes = {};
+  const routes = { ac: null };
   const gear = { meter: null, connection: null, inverter: null, storage: null };
   const places = {
     meter: {
@@ -401,6 +402,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     surface.shape.setMap(null);
     clearHandles(surface);
     for (const cell of surface.cells) cell.polygon.setMap(null);
+    dropDc(surface.id);
   }
 
   function clearPlan() {
@@ -433,12 +435,23 @@ const start = { lat: 47.6472, lng: 19.1478 };
       `Inverter: ${selectedName(inverterSelect)}${gear.inverter ? ', egyen/váltó jel a térképen' : ''}`,
       `Tároló: ${storageSelect.value ? selectedName(storageSelect) : 'nincs'}${gear.storage ? ', telepjel a térképen' : ''}`,
     ];
-    if (routes.dc) {
-      const length = installedCableM(routes.dc.horizontal, CABLE_ALLOWANCE.verticalDcM);
-      lines.push(`DC+ piros: ${metersText(length)}`);
-      lines.push(`DC− fekete: ${metersText(length)}`);
-    } else {
-      lines.push('DC kábel: kell inverter és tető vagy panel.');
+    let dcTotal = 0;
+    let dcCount = 0;
+    surfaces.forEach((surface, index) => {
+      const route = dcRoutes[surface.id];
+      if (!route) return;
+      const length = installedCableM(route.horizontal, CABLE_ALLOWANCE.verticalDcM);
+      dcTotal += length;
+      dcCount += 1;
+      const name = `${index + 1}. ${surface.facing}`;
+      lines.push(`${name} DC+ piros: ${metersText(length)}`);
+      lines.push(`${name} DC− fekete: ${metersText(length)}`);
+    });
+    if (dcCount > 1) {
+      lines.push(`DC+ összesen: ${metersText(Math.round(dcTotal * 10) / 10)}`);
+      lines.push(`DC− összesen: ${metersText(Math.round(dcTotal * 10) / 10)}`);
+    } else if (!dcCount) {
+      lines.push('DC kábel: minden panelos tetőfelülettől külön megy az inverterig.');
     }
     if (routes.ac) {
       lines.push(`AC fehér: ${metersText(installedCableM(routes.ac.horizontal, CABLE_ALLOWANCE.verticalAcM))}`);
@@ -523,21 +536,33 @@ const start = { lat: 47.6472, lng: 19.1478 };
     return route;
   }
 
-  function dropRoute(kind) {
-    const route = routes[kind];
+  function removeRoute(route) {
     if (!route) return;
     route.center.setMap(null);
     if (route.plus) route.plus.setMap(null);
     if (route.minus) route.minus.setMap(null);
     if (route.casing) route.casing.setMap(null);
+  }
+
+  function dropRoute(kind) {
+    removeRoute(routes[kind]);
     routes[kind] = null;
   }
 
-  function ensureRoute(kind, start, end) {
-    const route = routes[kind];
+  function dropDc(surfaceId) {
+    removeRoute(dcRoutes[surfaceId]);
+    delete dcRoutes[surfaceId];
+  }
+
+  function dropAllDc() {
+    for (const surfaceId of Object.keys(dcRoutes)) dropDc(surfaceId);
+  }
+
+  function ensureStored(store, key, kind, start, end) {
+    const route = store[key];
     if (!route) {
-      routes[kind] = createRoute(kind, [start, end]);
-      syncVisual(routes[kind]);
+      store[key] = createRoute(kind, [start, end]);
+      syncVisual(store[key]);
       return;
     }
     const current = pathPoints(route.center);
@@ -546,23 +571,13 @@ const start = { lat: 47.6472, lng: 19.1478 };
     syncVisual(route);
   }
 
-  function arrayCenter() {
-    const points = [];
-    for (const surface of surfaces) {
-      for (const cell of surface.cells) {
-        if (cell.on && Number.isFinite(cell.lat)) points.push(cell);
-      }
-    }
-    if (points.length) {
-      return {
-        lat: points.reduce((sum, point) => sum + point.lat, 0) / points.length,
-        lng: points.reduce((sum, point) => sum + point.lng, 0) / points.length,
-      };
-    }
-    const surface = selected() || surfaces[0];
-    if (surface?.outline?.length) return centroid(surface.outline);
-    if (currentPlan?.center) return { lat: Number(currentPlan.center.lat), lng: Number(currentPlan.center.lng) };
-    return null;
+  function surfacePanelCenter(surface) {
+    const points = surface.cells.filter((cell) => cell.on && Number.isFinite(cell.lat));
+    if (!points.length) return null;
+    return {
+      lat: points.reduce((sum, point) => sum + point.lat, 0) / points.length,
+      lng: points.reduce((sum, point) => sum + point.lng, 0) / points.length,
+    };
   }
 
   function refreshRoutes() {
@@ -571,11 +586,20 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     const inverter = markerPoint(gear.inverter);
-    const array = arrayCenter();
+    const keep = new Set();
+    if (inverter) {
+      for (const surface of surfaces) {
+        const start = surfacePanelCenter(surface);
+        if (!start) continue;
+        keep.add(String(surface.id));
+        ensureStored(dcRoutes, surface.id, 'dc', start, inverter);
+      }
+    }
+    for (const surfaceId of Object.keys(dcRoutes)) {
+      if (!keep.has(surfaceId)) dropDc(surfaceId);
+    }
     const acEnd = markerPoint(gear.connection) || markerPoint(gear.meter);
-    if (inverter && array) ensureRoute('dc', array, inverter);
-    else dropRoute('dc');
-    if (inverter && acEnd) ensureRoute('ac', inverter, acEnd);
+    if (inverter && acEnd) ensureStored(routes, 'ac', 'ac', inverter, acEnd);
     else dropRoute('ac');
     renderGear();
   }
@@ -585,7 +609,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       if (gear[key]) gear[key].setMap(null);
       gear[key] = null;
     }
-    dropRoute('dc');
+    dropAllDc();
     dropRoute('ac');
     cableDraft = [];
     if (cableDraftLine) cableDraftLine.setPath([]);
@@ -820,6 +844,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       renderList();
       refreshTotals();
     }
+    refreshRoutes();
   });
 
   drawButton.addEventListener('click', () => {
@@ -876,7 +901,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       mode = 'cable';
       cableClose.hidden = false;
       paintTools();
-      setStatus(cableKind === 'dc' ? 'Kattints végig a DC úton. Lezárás után piros és fekete szál lesz, a töréspontok húzhatók.' : 'Kattints végig az AC úton. Lezárás után fehér vonal lesz, a töréspontok húzhatók.');
+      setStatus(cableKind === 'dc' ? 'A kijelölt, paneles tető DC útját rajzolod az inverterig. Minden ilyen tető külön piros-fekete szálat kap.' : 'Kattints végig az AC úton. Lezárás után fehér vonal lesz, a töréspontok húzhatók.');
     });
   }
 
@@ -886,10 +911,22 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     const points = cableDraft.map((point) => ({ lat: point.lat, lng: point.lng }));
-    if (!routes[cableKind]) routes[cableKind] = createRoute(cableKind, points);
-    else writePath(routes[cableKind].center, points);
-    routes[cableKind].custom = true;
-    syncVisual(routes[cableKind]);
+    if (cableKind === 'dc') {
+      const surface = selected();
+      if (!surface || !surfacePanelCenter(surface)) {
+        setStatus('A DC nyomvonalhoz jelölj ki egy tetőfelületet, amin van panel.');
+        return;
+      }
+      if (!dcRoutes[surface.id]) dcRoutes[surface.id] = createRoute('dc', points);
+      else writePath(dcRoutes[surface.id].center, points);
+      dcRoutes[surface.id].custom = true;
+      syncVisual(dcRoutes[surface.id]);
+    } else {
+      if (!routes.ac) routes.ac = createRoute('ac', points);
+      else writePath(routes.ac.center, points);
+      routes.ac.custom = true;
+      syncVisual(routes.ac);
+    }
     cableDraft = [];
     if (cableDraftLine) cableDraftLine.setPath([]);
     mode = 'look';
@@ -900,7 +937,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
   });
 
   root.querySelector('[data-cable-undo]').addEventListener('click', () => {
-    if (routes.dc) routes.dc.custom = false;
+    for (const route of Object.values(dcRoutes)) route.custom = false;
     if (routes.ac) routes.ac.custom = false;
     refreshRoutes();
     setStatus('A nyomvonal újra a berendezések közötti egyenes. A pótlék a hosszon marad.');
