@@ -1,0 +1,18 @@
+---
+export const prerender = false;
+import QuoteAppLayout from '../../layouts/QuoteAppLayout.astro';
+import TervezoApp from '../../components/arajanlat/TervezoApp.astro';
+
+const browserKey = import.meta.env.PUBLIC_GOOGLE_MAPS_BROWSER_KEY || '';
+---
+
+<QuoteAppLayout title="Tervező" description="Belső tetőtervező az árajánlatkészítőben.">
+  <div class="mb-6 max-w-3xl">
+    <h1 class="font-display text-3xl font-bold">Tervező</h1>
+    <p class="mt-2 text-sm text-ink-soft">
+      A cím vagy egy kattintás a műholdképen a ház tetejét kéri le. A becsült panelszám innen átvihető egy új napelemes ajánlatba.
+      Ez a saját gépen futó árajánlatkészítő része, a nyilvános honlapon nincs.
+    </p>
+  </div>
+  <TervezoApp browserKey={browserKey} />
+</QuoteAppLayout>

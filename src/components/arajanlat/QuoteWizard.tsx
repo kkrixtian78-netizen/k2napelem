@@ -86,6 +86,24 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   const [szerelesQty, setSzerelesQty] = useState<Record<string, number>>({});
 
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [plannerNote, setPlannerNote] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const panels = Number(params.get('panelek'));
+    if (Number.isFinite(panels) && panels >= 1) {
+      const count = Math.min(200, Math.max(1, Math.round(panels)));
+      setPanelCount(count);
+      setOptimizerQty(count);
+      setPlannerNote('A panelszám a tervezőből jött. A tető típusát még válaszd ki.');
+    }
+    const address = params.get('cim');
+    if (address) setCustomerAddress(address);
+    const topicParam = params.get('tema');
+    if (topicParam === 'napelem' || topicParam === 'villany' || topicParam === 'futes') {
+      setTopic(topicParam);
+    }
+  }, []);
 
   useEffect(() => {
     if (!topic) return;
@@ -115,7 +133,6 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           setInverterId(invs[0]?.id ?? '');
           setStorageId('bat-none');
           setRoofTypeId('roof-cserep');
-          setOptimizerQty(12);
         }
       })
       .catch(() => setError('Nem sikerült betölteni a katalógust.'))
@@ -412,6 +429,10 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
             A tűzeseti leválasztó csak akkor kerül be, ha kiválasztod. A munkadíj a tételek végén van:
             panelszám × 25 000 Ft + 150 000 Ft, tárolóval + 50 000 Ft, a kiszállással együtt.
           </p>
+          <a href="/arajanlat/tervezo" className="inline-flex text-sm font-semibold text-sky-deep">
+            Tető megtervezése műholdképen
+          </a>
+          {plannerNote ? <p className="text-sm font-medium text-ink">{plannerNote}</p> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Napelem panel">
               <select

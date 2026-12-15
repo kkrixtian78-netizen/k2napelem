@@ -1,0 +1,206 @@
+---
+interface Props {
+  browserKey: string;
+}
+
+const { browserKey } = Astro.props;
+const start = { lat: 47.6472, lng: 19.1478 };
+---
+
+<div class="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]" data-tervezo>
+  <form class="grid content-start gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5" data-tervezo-form>
+    <label class="grid gap-1.5 text-sm font-medium">
+      Cím
+      <input
+        name="address"
+        type="text"
+        autocomplete="street-address"
+        placeholder="2017 Pócsmegyer, Táncsics út 10."
+        class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal"
+      />
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="grid gap-1.5 text-sm font-medium">
+        Szélesség
+        <input name="lat" type="number" step="0.00001" value={start.lat} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lat />
+      </label>
+      <label class="grid gap-1.5 text-sm font-medium">
+        Hosszúság
+        <input name="lng" type="number" step="0.00001" value={start.lng} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lng />
+      </label>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="rounded-md bg-[var(--color-sun)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-sun-deep)]">
+        Ház betöltése
+      </button>
+      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm font-semibold" data-sample>
+        Mintaház
+      </button>
+    </div>
+    <p class="text-sm text-[var(--color-ink-soft)]" data-status>
+      A műholdkép a helyi .env böngészőkulcsa után jelenik meg. Kulcs nélkül a mintaház mutatja a tetőfelületeket.
+    </p>
+  </form>
+
+  <div class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-white/70">
+    <div class="h-[420px]" data-map></div>
+  </div>
+
+  <section class="lg:col-span-2 grid gap-4" data-result hidden>
+    <div class="grid gap-3 sm:grid-cols-4">
+      <article class="rounded-xl bg-white/80 p-4">
+        <p class="text-xs text-[var(--color-ink-soft)]">Panel, becslés</p>
+        <p class="font-display text-3xl font-bold" data-panels>0</p>
+      </article>
+      <article class="rounded-xl bg-white/80 p-4">
+        <p class="text-xs text-[var(--color-ink-soft)]">Teljesítmény</p>
+        <p class="font-display text-3xl font-bold"><span data-kwp>0</span> kWp</p>
+      </article>
+      <article class="rounded-xl bg-white/80 p-4">
+        <p class="text-xs text-[var(--color-ink-soft)]">Éves termelés</p>
+        <p class="font-display text-3xl font-bold"><span data-kwh>0</span> kWh</p>
+      </article>
+      <article class="rounded-xl bg-white/80 p-4">
+        <p class="text-xs text-[var(--color-ink-soft)]">Google kiosztás</p>
+        <p class="font-display text-3xl font-bold" data-google>0</p>
+      </article>
+    </div>
+    <p class="text-sm text-[var(--color-ink-soft)]" data-note></p>
+    <a class="inline-flex w-fit rounded-md bg-[var(--color-sky-deep)] px-4 py-2.5 text-sm font-semibold text-white no-underline" data-quote hidden href="/arajanlat">
+      Ezzel a panelszámmal új ajánlat
+    </a>
+    <div class="overflow-x-auto rounded-xl bg-white/80">
+      <table class="w-full min-w-[640px] text-left text-sm">
+        <thead class="text-[var(--color-ink-soft)]">
+          <tr>
+            <th class="px-3 py-2 font-medium">Tető</th>
+            <th class="px-3 py-2 font-medium">Dőlés</th>
+            <th class="px-3 py-2 font-medium">Tájolás</th>
+            <th class="px-3 py-2 font-medium">Terület</th>
+            <th class="px-3 py-2 font-medium">Napóra</th>
+            <th class="px-3 py-2 font-medium">Panel</th>
+            <th class="px-3 py-2 font-medium">kWh/év</th>
+          </tr>
+        </thead>
+        <tbody data-rows></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script define:vars={{ browserKey, start }}>
+  const root = document.querySelector('[data-tervezo]');
+  const form = root.querySelector('[data-tervezo-form]');
+  const status = root.querySelector('[data-status]');
+  const result = root.querySelector('[data-result]');
+  const rows = root.querySelector('[data-rows]');
+  const latInput = root.querySelector('[data-lat]');
+  const lngInput = root.querySelector('[data-lng]');
+  const mapSlot = root.querySelector('[data-map]');
+  const quoteLink = root.querySelector('[data-quote]');
+
+  function setStatus(text) {
+    status.textContent = text;
+  }
+
+  function show(plan) {
+    result.hidden = false;
+    root.querySelector('[data-panels]').textContent = String(plan.panels);
+    root.querySelector('[data-kwp]').textContent = String(plan.kwp);
+    root.querySelector('[data-kwh]').textContent = plan.yearlyKwh.toLocaleString('hu-HU');
+    root.querySelector('[data-google]').textContent = String(plan.googlePanels);
+    const when = plan.imageryDate ? ` Felvétel: ${plan.imageryDate}.` : '';
+    const kind = plan.source === 'minta' ? 'Ez mintaház, nem a valós tető.' : 'A valós ház tetőfelületei.';
+    root.querySelector('[data-note]').textContent = `${kind}${when} ${plan.note}`;
+    const params = new URLSearchParams();
+    params.set('tema', 'napelem');
+    params.set('panelek', String(plan.panels || 1));
+    if (plan.source !== 'minta' && plan.address) params.set('cim', plan.address);
+    quoteLink.href = `/arajanlat?${params.toString()}`;
+    quoteLink.hidden = false;
+    rows.replaceChildren();
+    for (const segment of plan.segments) {
+      const tr = document.createElement('tr');
+      tr.className = 'border-t border-[var(--color-line)]';
+      const cells = [
+        String(segment.index + 1),
+        `${segment.pitchDegrees}°`,
+        `${segment.facing} (${segment.azimuthDegrees}°)`,
+        `${segment.areaM2} m²`,
+        String(segment.sunshineHours),
+        String(segment.panels),
+        segment.yearlyKwh.toLocaleString('hu-HU'),
+      ];
+      for (const text of cells) {
+        const td = document.createElement('td');
+        td.className = 'px-3 py-2';
+        td.textContent = text;
+        tr.append(td);
+      }
+      rows.append(tr);
+    }
+    if (plan.center) {
+      latInput.value = String(plan.center.lat);
+      lngInput.value = String(plan.center.lng);
+    }
+  }
+
+  async function loadHouse(body) {
+    setStatus('A tető adatát kérem…');
+    const response = await fetch('/api/arajanlat/haz', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setStatus(payload.error || 'A ház nem töltődött be.');
+      return;
+    }
+    show(payload);
+    setStatus(payload.address || 'A ház megvan.');
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const address = String(data.get('address') || '').trim();
+    const lat = Number(data.get('lat'));
+    const lng = Number(data.get('lng'));
+    const body = address ? { address } : { lat, lng };
+    loadHouse(body);
+  });
+
+  root.querySelector('[data-sample]').addEventListener('click', () => {
+    loadHouse({ sample: true });
+  });
+
+  if (!browserKey) {
+    mapSlot.textContent = 'A műholdképhez a helyi .env fájlba kell a PUBLIC_GOOGLE_MAPS_BROWSER_KEY. A kulcs engedélyezett címei között legyen a http://127.0.0.1:4321/* is.';
+    mapSlot.classList.add('grid', 'place-items-center', 'px-6', 'text-center', 'text-sm', 'text-[var(--color-ink-soft)]');
+  } else {
+    const script = document.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(browserKey)}&v=weekly`;
+    script.async = true;
+    script.onload = () => {
+      const maps = window.google.maps;
+      const map = new maps.Map(mapSlot, {
+        center: start,
+        zoom: 19,
+        mapTypeId: 'satellite',
+        tilt: 0,
+      });
+      const marker = new maps.Marker({ map, position: start });
+      map.addListener('click', (event) => {
+        const lat = event.latLng.lat();
+        const lng = event.latLng.lng();
+        marker.setPosition({ lat, lng });
+        latInput.value = lat.toFixed(5);
+        lngInput.value = lng.toFixed(5);
+        form.querySelector('[name="address"]').value = '';
+        loadHouse({ lat, lng });
+      });
+    };
+    document.head.append(script);
+  }
+</script>
