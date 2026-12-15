@@ -81,6 +81,39 @@ export function rectangleForArea(center: LngLat, azimuthDeg: number, groundAreaM
   return corners.map(([sx, sy]) => fromLocal(sx * across, sy * along, origin, azimuthDeg));
 }
 
+/** Napelemes kábelpótlék: hajlítás, két vég bekötése, és a térképen nem látszó függőleges szakasz. */
+export const CABLE_ALLOWANCE = {
+  slack: 1.1,
+  endsM: 1,
+  verticalDcM: 4,
+  verticalAcM: 2,
+  pairOffsetM: 0.18,
+};
+
+/** Térképi hossz + függőleges szakasz + bekötés, majd 10% hajlítás. */
+export function installedCableM(horizontalM: number, verticalM: number) {
+  if (horizontalM <= 0) return 0;
+  return Math.round((horizontalM + verticalM + CABLE_ALLOWANCE.endsM) * CABLE_ALLOWANCE.slack * 10) / 10;
+}
+
+/** A nyomvonal mellé tett párhuzamos szál, méterben. A DC+ és a DC− így egy úton marad. */
+export function offsetPath(points: LngLat[], meters: number): LngLat[] {
+  if (points.length < 2 || meters === 0) return points.map((point) => ({ lat: point.lat, lng: point.lng }));
+  return points.map((point, index) => {
+    const before = points[Math.max(0, index - 1)];
+    const after = points[Math.min(points.length - 1, index + 1)];
+    const east = (after.lng - before.lng) * metersPerDegLng(point.lat);
+    const north = (after.lat - before.lat) * 111320;
+    const length = Math.hypot(east, north) || 1;
+    const sideEast = (-north / length) * meters;
+    const sideNorth = (east / length) * meters;
+    return {
+      lat: point.lat + sideNorth / 111320,
+      lng: point.lng + sideEast / metersPerDegLng(point.lat),
+    };
+  });
+}
+
 export function pathLengthM(points: LngLat[]) {
   let total = 0;
   for (let index = 1; index < points.length; index += 1) {
