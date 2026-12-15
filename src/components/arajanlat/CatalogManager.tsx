@@ -365,7 +365,7 @@ export default function CatalogManager({ topic }: { topic: TopicId }) {
                   onChange={(e) => setForm({ ...form, widthMm: Number(e.target.value) || undefined })}
                 />
                 <span className="mt-1 block text-xs text-ink-soft">
-                  A tervező csak akkor rakja a tetőre, ha megvan a watt és a két milliméter.
+                  Ha üresen hagyod, a tervező a modellszám alapján az adatlapról vagy a netről pótolja.
                 </span>
               </label>
             </>

@@ -51,6 +51,20 @@ function mergeMissingSeedItems(store: QuoteStore): boolean {
       changed = true;
       continue;
     }
+    if (item.category === 'panel') {
+      if (!existing.watts && item.watts) {
+        existing.watts = item.watts;
+        changed = true;
+      }
+      if (!existing.lengthMm && item.lengthMm) {
+        existing.lengthMm = item.lengthMm;
+        changed = true;
+      }
+      if (!existing.widthMm && item.widthMm) {
+        existing.widthMm = item.widthMm;
+        changed = true;
+      }
+    }
     if (item.extraGroup && existing.extraGroup !== item.extraGroup) {
       existing.extraGroup = item.extraGroup;
       changed = true;
@@ -290,6 +304,31 @@ export function writeStore(store: QuoteStore) {
 
 export function listCatalog(): CatalogItem[] {
   return readStore().catalog;
+}
+
+/** Üres panelméretet pótol. A már beírt millimétert és az árat nem írja felül. */
+export function rememberPanelSize(
+  id: string,
+  size: { watts?: number; lengthMm: number; widthMm: number },
+): boolean {
+  const store = readStore();
+  const item = store.catalog.find((entry) => entry.id === id);
+  if (!item || item.category !== 'panel') return false;
+  let changed = false;
+  if (!item.watts && size.watts) {
+    item.watts = size.watts;
+    changed = true;
+  }
+  if (!item.lengthMm && size.lengthMm) {
+    item.lengthMm = size.lengthMm;
+    changed = true;
+  }
+  if (!item.widthMm && size.widthMm) {
+    item.widthMm = size.widthMm;
+    changed = true;
+  }
+  if (changed) writeStore(store);
+  return changed;
 }
 
 function sameOptional(left: number | undefined, right: number | undefined): boolean {

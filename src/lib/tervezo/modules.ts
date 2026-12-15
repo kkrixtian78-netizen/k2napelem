@@ -1,6 +1,7 @@
 import { SOLAR_MATERIAL_CATALOG } from '../arajanlat/solar-catalog';
 import { panelWattsFromName } from '../arajanlat/solar-yield';
 import type { CatalogItem } from '../arajanlat/types';
+import { datasheetSize } from './panel-size';
 
 export type PlannerModule = {
   id: string;
@@ -44,19 +45,28 @@ export function plannerStorages(catalog?: CatalogItem[]) {
   return gearItems(catalog, 'tarolo');
 }
 
-/** A katalógus napelem sorai. A saját tétel is bekerül; méret nélkül nem rakható a tetőre. */
+function resolvedSize(item: CatalogItem) {
+  const sheet = datasheetSize(item.name);
+  const seed = SOLAR_MATERIAL_CATALOG.find((entry) => entry.id === item.id);
+  const watts = item.watts || sheet?.watts || seed?.watts || panelWattsFromName(item.name) || 0;
+  const lengthMm = item.lengthMm || sheet?.lengthMm || seed?.lengthMm || 0;
+  const widthMm = item.widthMm || sheet?.widthMm || seed?.widthMm || 0;
+  return { watts, lengthMm, widthMm };
+}
+
+/** A katalógus napelem sorai. A saját tétel is bekerül. A gyártói adatlap mérete akkor is megvan, ha a mentett sorban üres. */
 export function plannerModules(catalog?: CatalogItem[]): PlannerModule[] {
   return solarItems(catalog, 'panel').map((item) => {
-    const watts = item.watts || panelWattsFromName(item.name) || 0;
-    const sized = Boolean(item.lengthMm && item.widthMm && watts);
-    const size = sized ? `${item.lengthMm}×${item.widthMm} mm` : 'méret kell a katalógusban';
+    const { watts, lengthMm, widthMm } = resolvedSize(item);
+    const sized = Boolean(lengthMm && widthMm && watts);
+    const size = sized ? `${lengthMm}×${widthMm} mm` : 'méret keresése nem sikerült';
     return {
       id: item.id,
       name: item.name,
       label: `${watts || '–'} W · ${size} · ${item.name.split(' ')[0]}`,
       watts,
-      lengthM: sized ? (item.lengthMm as number) / 1000 : 0,
-      widthM: sized ? (item.widthMm as number) / 1000 : 0,
+      lengthM: sized ? lengthMm / 1000 : 0,
+      widthM: sized ? widthMm / 1000 : 0,
       sized,
     };
   });

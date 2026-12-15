@@ -1,6 +1,7 @@
 ---
-import { listCatalog } from '../../lib/arajanlat/store';
+import { listCatalog, rememberPanelSize } from '../../lib/arajanlat/store';
 import { plannerInverters, plannerModules, plannerStorages } from '../../lib/tervezo/modules';
+import { datasheetSize, lookupPanelSize } from '../../lib/tervezo/panel-size';
 
 interface Props {
   browserKey: string;
@@ -8,6 +9,15 @@ interface Props {
 
 const { browserKey } = Astro.props;
 const catalog = listCatalog();
+for (const item of catalog) {
+  if (item.category !== 'panel' || !item.active || (item.lengthMm && item.widthMm && item.watts)) continue;
+  const found = datasheetSize(item.name) || (await lookupPanelSize(item.name));
+  if (!found) continue;
+  rememberPanelSize(item.id, found);
+  item.lengthMm = item.lengthMm || found.lengthMm;
+  item.widthMm = item.widthMm || found.widthMm;
+  item.watts = item.watts || found.watts;
+}
 const modules = plannerModules(catalog);
 const inverters = plannerInverters(catalog);
 const storages = plannerStorages(catalog);
@@ -361,7 +371,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     surface.cells = [];
     if (!module) return;
     if (!module.sized) {
-      setStatus('Ehhez a panelhez a katalógusban kell teljesítmény, hossz és szélesség, utána rakható a tetőre.');
+      setStatus('Ennek a panelnek a gyártói méretét nem találtam meg, ezért nem rakható a tetőre.');
       return;
     }
     const laid = fillFacet({
