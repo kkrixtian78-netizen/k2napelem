@@ -45,6 +45,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   const annualKwh = Number(body.annualKwh);
   const yieldSource = body.yieldSource === 'pvgis' || body.yieldSource === 'becsles' ? body.yieldSource : undefined;
+  const yieldBasis = body.yieldBasis === 'tetok' || body.yieldBasis === 'cim' ? body.yieldBasis : undefined;
+  const keepYield = Number.isFinite(annualKwh) && annualKwh > 0 && Boolean(yieldSource);
   const quote = saveQuote({
     id: body.id,
     topic,
@@ -57,8 +59,9 @@ export const POST: APIRoute = async ({ request }) => {
     lines,
     totalBuy: totals.totalBuy,
     totalSell: totals.totalSell,
-    annualKwh: Number.isFinite(annualKwh) && annualKwh > 0 && yieldSource ? Math.round(annualKwh) : undefined,
-    yieldSource: Number.isFinite(annualKwh) && annualKwh > 0 ? yieldSource : undefined,
+    annualKwh: keepYield ? Math.round(annualKwh) : undefined,
+    yieldSource: keepYield ? yieldSource : undefined,
+    yieldBasis: keepYield ? yieldBasis : undefined,
   });
 
   return Response.json({ quote });

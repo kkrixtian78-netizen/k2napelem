@@ -12,6 +12,7 @@ import {
 } from '../../lib/arajanlat/types';
 import { VILLANY_GROUPS } from '../../lib/arajanlat/onlinevill-catalog';
 import { displaySellForItem, grossFromNet, sellPriceForItem } from '../../lib/arajanlat/pricing';
+import { panelWattsFromName } from '../../lib/arajanlat/solar-yield';
 import QuoteDocument, { type BrandInfo } from './QuoteDocument';
 import { requestQuoteEmail } from './sendQuoteMail';
 import { formatHuf, vatFromNet, vatPercentLabel } from './format';
@@ -68,9 +69,12 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   const plannerPanelRef = useRef('');
   const plannerInverterRef = useRef('');
   const plannerStorageRef = useRef('');
-  const plannerYieldRef = useRef(0);
-  const plannerYieldCountRef = useRef(0);
-  const plannerYieldSourceRef = useRef<'pvgis' | 'becsles' | ''>('');
+  const roofsRef = useRef<{ lat: number; lng: number; surfaces: Array<{ azimuth: number; pitch: number; kwp: number }> } | null>(null);
+  const [quoteYield, setQuoteYield] = useState<{
+    annualKwh: number;
+    yieldSource: 'pvgis' | 'becsles';
+    yieldBasis: 'tetok' | 'cim';
+  } | null>(null);
   const [panelCount, setPanelCount] = useState(12);
   const [inverterId, setInverterId] = useState('');
   const [storageId, setStorageId] = useState('bat-none');
@@ -101,14 +105,13 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
       const count = Math.min(200, Math.max(1, Math.round(panels)));
       setPanelCount(count);
       setOptimizerQty(count);
-      setPlannerNote('A panelszám a tervezőből jött. A tető típusát még válaszd ki.');
-      const produced = Number(params.get('termeles'));
-      const source = params.get('hozam');
-      if (Number.isFinite(produced) && produced > 0 && (source === 'pvgis' || source === 'becsles')) {
-        plannerYieldRef.current = Math.round(produced);
-        plannerYieldCountRef.current = count;
-        plannerYieldSourceRef.current = source;
-      }
+      setPlannerNote('A panelszám a tervezőből jött. Az éves termelést ez az ajánlat számolja a PVGIS-ből. A tető típusát még válaszd ki.');
+    }
+    try {
+      const stored = sessionStorage.getItem('k2-quote-roofs');
+      if (stored) roofsRef.current = JSON.parse(stored);
+    } catch {
+      roofsRef.current = null;
     }
     const address = params.get('cim');
     if (address) setCustomerAddress(address);
@@ -247,17 +250,64 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     customerAddress,
   ]);
 
-  function plannerAnnual(count: number): { annualKwh?: number; yieldSource?: 'pvgis' | 'becsles' } {
-    const base = plannerYieldRef.current;
-    const baseCount = plannerYieldCountRef.current;
-    const source = plannerYieldSourceRef.current;
-    if (!base || !baseCount || (source !== 'pvgis' && source !== 'becsles')) return {};
-    if (panelId && plannerPanelRef.current && panelId !== plannerPanelRef.current) return {};
-    return {
-      annualKwh: Math.round(base * (count / baseCount)),
-      yieldSource: source,
-    };
+  function plannerAnnual(): {
+    annualKwh?: number;
+    yieldSource?: 'pvgis' | 'becsles';
+    yieldBasis?: 'tetok' | 'cim';
+  } {
+    if (!quoteYield) return {};
+    return quoteYield;
   }
+
+  useEffect(() => {
+    if (topic !== 'napelem' || !panelId || panelCount < 1) {
+      setQuoteYield(null);
+      return;
+    }
+    const panel = catalog.find((item) => item.id === panelId);
+    const watts = panel?.watts || panelWattsFromName(panel?.name || '');
+    if (!watts) return;
+    const kwp = (watts * panelCount) / 1000;
+    const roofs = roofsRef.current;
+    const hasRoofs = Boolean(roofs && Number.isFinite(roofs.lat) && roofs.surfaces.length);
+    if (!hasRoofs && customerAddress.trim().length < 5) {
+      setQuoteYield(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const baseKwp = roofs?.surfaces.reduce((sum, surface) => sum + surface.kwp, 0) || 0;
+      const scale = hasRoofs && baseKwp > 0 ? kwp / baseKwp : 1;
+      const body = hasRoofs && roofs
+        ? {
+            lat: roofs.lat,
+            lng: roofs.lng,
+            surfaces: roofs.surfaces.map((surface) => ({ ...surface, kwp: surface.kwp * scale })),
+          }
+        : { address: customerAddress, kwp };
+      void fetch('/api/arajanlat/termeles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          const yearly = Number(data.yearlyKwh);
+          if (!Number.isFinite(yearly) || yearly <= 0) return;
+          setQuoteYield({
+            annualKwh: Math.round(yearly),
+            yieldSource: data.source === 'pvgis' ? 'pvgis' : 'becsles',
+            yieldBasis: data.basis === 'cim' ? 'cim' : 'tetok',
+          });
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [topic, panelId, panelCount, customerAddress, catalog]);
 
   async function onSave(e: FormEvent, status: 'draft' | 'final') {
     e.preventDefault();
@@ -281,7 +331,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           customerEmail,
           status,
           lines: preview?.lines,
-          ...plannerAnnual(panelCount),
+          ...plannerAnnual(),
         }),
       });
       const data = await res.json();
@@ -1142,7 +1192,11 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
                 totalBuy: preview.totalBuy,
                 totalSell: preview.totalSell,
                 draftPreview: true,
-                ...plannerAnnual(panelCount),
+                ...plannerAnnual(),
+                yieldPending:
+                  topic === 'napelem' &&
+                  !quoteYield &&
+                  (Boolean(roofsRef.current?.surfaces.length) || customerAddress.trim().length >= 5),
               }}
             />
           </div>

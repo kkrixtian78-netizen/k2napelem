@@ -152,9 +152,11 @@ export type Quote = {
   totalBuy: number;
   /** Összesített nettó eladás (25% árrés); ÁFA / bruttó a megjelenítéskor számolódik */
   totalSell: number;
-  /** A tervező PVGIS vagy becsült éves termelése, ha az ajánlat onnan indult. */
+  /** Az ajánlat PVGIS vagy becsült éves termelése. */
   annualKwh?: number;
   yieldSource?: 'pvgis' | 'becsles';
+  /** tetok: a tervező felületei. cim: a cím, dél, 35°. */
+  yieldBasis?: 'tetok' | 'cim';
 };
 
 export type PriceSyncInfo = {

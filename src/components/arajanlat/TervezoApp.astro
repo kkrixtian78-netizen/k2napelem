@@ -139,7 +139,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
   </div>
 
   <section class="lg:col-span-2 grid gap-4" data-result hidden>
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-2">
       <article class="rounded-xl bg-white/80 p-4">
         <p class="text-xs text-[var(--color-ink-soft)]">Panel</p>
         <p class="font-display text-3xl font-bold" data-panels>0</p>
@@ -147,11 +147,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
       <article class="rounded-xl bg-white/80 p-4">
         <p class="text-xs text-[var(--color-ink-soft)]">Teljesítmény</p>
         <p class="font-display text-3xl font-bold"><span data-kwp>0</span> kWp</p>
-      </article>
-      <article class="rounded-xl bg-white/80 p-4">
-        <p class="text-xs text-[var(--color-ink-soft)]">Éves termelés</p>
-        <p class="font-display text-3xl font-bold"><span data-kwh>0</span> kWh</p>
-        <p class="mt-1 text-xs leading-snug text-[var(--color-ink-soft)]" data-kwh-note></p>
       </article>
     </div>
     <div class="grid gap-2" data-surfaces></div>
@@ -164,7 +159,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
 
 <script>
   import { CABLE_ALLOWANCE, centroid, fillFacet, installedCableM, offsetPath, pathLengthM, polygonAreaM2 } from '../../lib/tervezo/layout';
-  import { YIELD_KWH_PER_KWP, facingLabel, roofFactor } from '../../lib/tervezo/model';
+  import { facingLabel } from '../../lib/tervezo/model';
 
   const root = document.querySelector('[data-tervezo]');
   const form = root.querySelector('[data-tervezo-form]');
@@ -174,10 +169,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
-  const kwhNote = root.querySelector('[data-kwh-note]');
-  let yieldRequest = 0;
-  let yieldTimer = 0;
-  let quotedYield = null;
   const moduleSelect = root.querySelector('[data-module]');
   const setbackInput = root.querySelector('[data-setback]');
   const pitchInput = root.querySelector('[data-pitch]');
@@ -374,24 +365,27 @@ const start = { lat: 47.6472, lng: 19.1478 };
     });
   }
 
-  function yieldParts() {
-    const module = currentModule();
-    const watts = module ? module.watts : 0;
-    let count = 0;
-    let yearly = 0;
+  function roofSnapshot(watts) {
     const rows = [];
     for (const surface of surfaces) {
       const on = activeCells(surface).length;
-      if (!on) continue;
-      count += on;
-      const kwp = (on * watts) / 1000;
-      yearly += kwp * YIELD_KWH_PER_KWP * roofFactor(surface.azimuth, surface.pitch);
-      rows.push({ azimuth: surface.azimuth, pitch: surface.pitch, kwp });
+      if (!on || !watts) continue;
+      rows.push({ azimuth: surface.azimuth, pitch: surface.pitch, kwp: (on * watts) / 1000 });
     }
-    return { module, count, yearly, rows };
+    const lat = Number(currentPlan?.center?.lat);
+    const lng = Number(currentPlan?.center?.lng);
+    if (!rows.length || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return { lat, lng, surfaces: rows };
   }
 
   function paintQuote(count, module) {
+    const snapshot = module ? roofSnapshot(module.watts) : null;
+    try {
+      if (snapshot) sessionStorage.setItem('k2-quote-roofs', JSON.stringify(snapshot));
+      else sessionStorage.removeItem('k2-quote-roofs');
+    } catch {
+      /* a böngésző nem engedi a tárolót */
+    }
     if (!count || !currentPlan || !module) {
       quoteLink.hidden = true;
       return;
@@ -400,10 +394,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
     params.set('tema', 'napelem');
     params.set('panelek', String(count));
     params.set('panel', module.id);
-    if (quotedYield) {
-      params.set('termeles', String(quotedYield.yearlyKwh));
-      params.set('hozam', quotedYield.source);
-    }
     if (inverterSelect.value) params.set('inverter', inverterSelect.value);
     if (storageSelect.value) params.set('tarolo', storageSelect.value);
     if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
@@ -411,53 +401,14 @@ const start = { lat: 47.6472, lng: 19.1478 };
     quoteLink.hidden = false;
   }
 
-  function paintYield(yearly, note) {
-    root.querySelector('[data-kwh]').textContent = Math.round(yearly).toLocaleString('hu-HU');
-    kwhNote.textContent = note;
-  }
-
-  function schedulePvgis(parts) {
-    window.clearTimeout(yieldTimer);
-    const requestId = yieldRequest + 1;
-    yieldRequest = requestId;
-    const lat = Number(currentPlan?.center?.lat);
-    const lng = Number(currentPlan?.center?.lng);
-    if (!parts.rows.length || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
-    yieldTimer = window.setTimeout(async () => {
-      try {
-        const response = await fetch('/api/arajanlat/termeles', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ lat, lng, surfaces: parts.rows }),
-        });
-        const body = await response.json();
-        if (requestId !== yieldRequest || !response.ok) return;
-        const yearly = Number(body.yearlyKwh);
-        if (!Number.isFinite(yearly)) return;
-        quotedYield = { yearlyKwh: Math.round(yearly), source: body.source === 'pvgis' ? 'pvgis' : 'becsles' };
-        const note = quotedYield.source === 'pvgis'
-          ? 'PVGIS, ennél a háznál, a tető dőlése és iránya szerint. 14% veszteség, a közeli fák árnyéka nélkül.'
-          : 'Becsült hozam, a PVGIS most nem elérhető. Kelet–nyugat a déli hozam kb. 78%-a.';
-        paintYield(yearly, note);
-        paintQuote(parts.count, parts.module);
-      } catch {
-        if (requestId !== yieldRequest) return;
-        quotedYield = { yearlyKwh: Math.round(parts.yearly), source: 'becsles' };
-        paintYield(parts.yearly, 'Becsült hozam, a PVGIS most nem elérhető. Kelet–nyugat a déli hozam kb. 78%-a.');
-        paintQuote(parts.count, parts.module);
-      }
-    }, 400);
-  }
-
   function refreshTotals() {
-    const parts = yieldParts();
-    root.querySelector('[data-panels]').textContent = String(parts.count);
-    const kwp = parts.module ? Math.round((parts.count * parts.module.watts) / 100) / 10 : 0;
-    root.querySelector('[data-kwp]').textContent = String(kwp);
-    quotedYield = parts.count ? { yearlyKwh: Math.round(parts.yearly), source: 'becsles' } : null;
-    paintYield(parts.yearly, parts.count ? 'PVGIS számol…' : '');
-    paintQuote(parts.count, parts.module);
-    schedulePvgis(parts);
+    const module = currentModule();
+    const watts = module ? module.watts : 0;
+    let count = 0;
+    for (const surface of surfaces) count += activeCells(surface).length;
+    root.querySelector('[data-panels]').textContent = String(count);
+    root.querySelector('[data-kwp]').textContent = String(Math.round((count * watts) / 100) / 10);
+    paintQuote(count, module);
   }
 
   function destroySurface(surface) {

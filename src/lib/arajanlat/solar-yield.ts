@@ -2,7 +2,7 @@
  * Napelemes termelésbecslés — ezeket a két számot kell átírni, ha a feltételezés változik.
  *
  * Fajlagos termelés: Magyarország, déli tájolás, kb. 35° dőlés, számottevő árnyék nélkül.
- * A 1 150 kWh/kWp/év a hazai tervezési sáv közepe (kb. 1 100–1 250), nem helyszíni PVGIS-számítás.
+ * A 1 150 kWh/kWp/év csak akkor látszik, ha még nincs cím vagy tető a PVGIS-hez.
  *
  * Áramérték: 70 Ft/kWh, a lakossági átlagfogyasztás feletti ár nagyságrendje (kerekítve).
  * A saját fogyasztás helyettesítését becsüli, nem átvételi ár és nem számla.

@@ -71,9 +71,9 @@ Az **Ajánlat küldése** gomb csak a helyi programban nyit Thunderbirdöt mell�
 
 ## Napelemes termelésbecslés
 
-A tervező a lerakott panelekből számol. Minden panelos tetőfelület külön megy a PVGIS-be: a ház koordinátája, a felület dőlése és iránya, 1 kWp kristályos modul, 14% rendszerveszteség. A kapott éves hozamot a felület kWp-jével szorozza, és a felületeket összeadja. Kelet és nyugat Budapest környékén a déli hozam kb. 78%-a, észak kb. 50%-a. A közeli fák és épületek árnyéka nincs benne. Ha a PVGIS nem válaszol, ugyanez a görbe és 1 243 kWh/kWp (dél, 35°) marad becslésnek.
+A tervező a panel darabszámát és a tetőfelületeket adja tovább. Az éves termelést az ajánlat számolja. Ha a tervezőből jön, minden panelos tetőfelület külön megy a PVGIS-be: a ház koordinátája, a felület dőlése és iránya, kristályos modul, 14% rendszerveszteség. Kelet és nyugat Budapest környékén a déli hozam kb. 78%-a, észak kb. 50%-a. A közeli fák és épületek árnyéka nincs benne. Tervező nélkül az ajánlat a címet használja, déli tájolással és 35° dőléssel. Ha a PVGIS nem válaszol, a görbe és 1 243 kWh/kWp (dél, 35°) marad becslésnek.
 
-Az ajánlat, ha a tervezőből indul, ezt a számot viszi tovább. Önálló ajánlaton a két feltételezés a `src/lib/arajanlat/solar-yield.ts` fájlban van:
+Önálló, cím nélküli ajánlaton a két feltételezés a `src/lib/arajanlat/solar-yield.ts` fájlban van:
 
 - 1 150 kWh/kWp/év — Magyarország, déli tájolás, kb. 35° dőlés, árnyék nélkül.
 - 70 Ft/kWh — lakossági, átlagfogyasztás feletti ár nagyságrendje.
