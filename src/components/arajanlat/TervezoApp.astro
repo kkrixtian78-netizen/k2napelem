@@ -98,6 +98,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
+  let map = null;
+  let marker = null;
 
   function setStatus(text) {
     status.textContent = text;
@@ -139,9 +141,16 @@ const start = { lat: 47.6472, lng: 19.1478 };
       }
       rows.append(tr);
     }
+    if (plan.address) form.querySelector('[name="address"]').value = plan.address;
     if (plan.center) {
-      latInput.value = String(plan.center.lat);
-      lngInput.value = String(plan.center.lng);
+      const position = { lat: Number(plan.center.lat), lng: Number(plan.center.lng) };
+      latInput.value = String(position.lat);
+      lngInput.value = String(position.lng);
+      if (map && marker) {
+        marker.setPosition(position);
+        map.panTo(position);
+        map.setZoom(19);
+      }
     }
   }
 
@@ -184,13 +193,13 @@ const start = { lat: 47.6472, lng: 19.1478 };
     script.async = true;
     script.onload = () => {
       const maps = window.google.maps;
-      const map = new maps.Map(mapSlot, {
+      map = new maps.Map(mapSlot, {
         center: start,
         zoom: 19,
         mapTypeId: 'satellite',
         tilt: 0,
       });
-      const marker = new maps.Marker({ map, position: start });
+      marker = new maps.Marker({ map, position: start });
       map.addListener('click', (event) => {
         const lat = event.latLng.lat();
         const lng = event.latLng.lng();
