@@ -1,3 +1,5 @@
+import { outlineFromBounds, rectangleForArea, type LngLat } from './layout';
+
 /** A kalkulátorral közös kiindulás: 450 W, kb. 2,17 m², 1150 kWh/kWp/év. */
 export const MODULE_WATTS = 450;
 export const MODULE_AREA_M2 = 2.17;
@@ -16,6 +18,8 @@ export type RoofSegment = {
   kwp: number;
   yearlyKwh: number;
   center: { lat: number; lng: number } | null;
+  groundAreaM2: number;
+  outline: LngLat[];
 };
 
 export type HousePlan = {
@@ -40,8 +44,9 @@ type LatLng = { latitude?: number; longitude?: number };
 type RawSegment = {
   pitchDegrees?: number;
   azimuthDegrees?: number;
-  stats?: { areaMeters2?: number; sunshineQuantiles?: number[] };
+  stats?: { areaMeters2?: number; groundAreaMeters2?: number; sunshineQuantiles?: number[] };
   center?: LatLng;
+  boundingBox?: { sw?: LatLng; ne?: LatLng };
 };
 
 type RawInsights = {
@@ -108,6 +113,12 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
     const pitch = segment.pitchDegrees || 0;
     const azimuth = segment.azimuthDegrees || 0;
     const area = segment.stats?.areaMeters2 || 0;
+    const ground = segment.stats?.groundAreaMeters2 || area * Math.cos((pitch * Math.PI) / 180);
+    const sw = point(segment.boundingBox?.sw);
+    const ne = point(segment.boundingBox?.ne);
+    const box = sw && ne && Math.abs(ne.lat - sw.lat) > 1e-7 && Math.abs(ne.lng - sw.lng) > 1e-7 ? outlineFromBounds(sw, ne) : [];
+    const centerPoint = point(segment.center);
+    const outline = box.length >= 3 ? box : centerPoint ? rectangleForArea(centerPoint, azimuth, Math.max(ground, 1)) : [];
     const panels = panelsForArea(area);
     const kwp = (panels * MODULE_WATTS) / 1000;
     const yearlyKwh = Math.round(kwp * YIELD_KWH_PER_KWP * roofFactor(azimuth, pitch));
@@ -121,7 +132,9 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
       panels,
       kwp: round1(kwp),
       yearlyKwh,
-      center: point(segment.center),
+      center: centerPoint,
+      groundAreaM2: round1(ground),
+      outline,
     };
   });
   segments.sort((left, right) => right.yearlyKwh - left.yearlyKwh);
@@ -143,7 +156,7 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
     panels,
     kwp,
     yearlyKwh,
-    note: 'A panelszám a tetőfelület 65 százaléka, 2,17 m²-es modullal. A rajzolt kiosztás és a PVGIS termelés a következő lépés.',
+    note: 'A tetőfelület a Google kerete. A sarkok húzhatók, a panelek a kiválasztott katalógusmodul méretével kerülnek rá.',
   };
 }
 
@@ -163,14 +176,22 @@ export function sampleHouse(): HousePlan {
           {
             pitchDegrees: 35,
             azimuthDegrees: 178,
-            stats: { areaMeters2: 48, sunshineQuantiles: [900, 1400, 1550, 1600, 1640, 1660, 1680, 1700, 1720, 1740, 1800] },
-            center: { latitude: 47.64725, longitude: 19.14785 },
+            stats: { areaMeters2: 48, groundAreaMeters2: 40, sunshineQuantiles: [900, 1400, 1550, 1600, 1640, 1660, 1680, 1700, 1720, 1740, 1800] },
+            center: { latitude: 47.647182, longitude: 19.1478 },
+            boundingBox: {
+              sw: { latitude: 47.647164, longitude: 19.147733 },
+              ne: { latitude: 47.6472, longitude: 19.147867 },
+            },
           },
           {
             pitchDegrees: 35,
             azimuthDegrees: 358,
-            stats: { areaMeters2: 46, sunshineQuantiles: [200, 400, 500, 560, 600, 640, 680, 720, 760, 800, 900] },
-            center: { latitude: 47.64715, longitude: 19.14775 },
+            stats: { areaMeters2: 46, groundAreaMeters2: 38, sunshineQuantiles: [200, 400, 500, 560, 600, 640, 680, 720, 760, 800, 900] },
+            center: { latitude: 47.647218, longitude: 19.1478 },
+            boundingBox: {
+              sw: { latitude: 47.6472, longitude: 19.147733 },
+              ne: { latitude: 47.647236, longitude: 19.147867 },
+            },
           },
         ],
       },

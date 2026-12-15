@@ -1,6 +1,6 @@
 import type { CatalogItem } from './types';
 
-/** Napelemes anyagkatalógus — forrás: content/Napelem-alapanyagok.xlsx (beszerzési nettó Ft). */
+/** Napelemes anyagkatalógus — ár: content/Napelem-alapanyagok.xlsx (beszerzési nettó Ft). A modulok hossza és szélessége a gyártói adatlapról van. */
 export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
   {
     id: "np-astronergy-chsm66rn-dg-f-bh-bifacial-620w-napelem-n-type",
@@ -9,6 +9,9 @@ export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
     category: "panel",
     unit: "db",
     buyPrice: 30000,
+    watts: 620,
+    lengthMm: 2382,
+    widthMm: 1134,
     selectable: true,
     active: true,
   },
@@ -19,6 +22,9 @@ export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
     category: "panel",
     unit: "db",
     buyPrice: 25490,
+    watts: 515,
+    lengthMm: 1961,
+    widthMm: 1134,
     selectable: true,
     active: true,
   },
@@ -29,6 +35,9 @@ export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
     category: "panel",
     unit: "db",
     buyPrice: 22990,
+    watts: 455,
+    lengthMm: 1762,
+    widthMm: 1134,
     selectable: true,
     active: true,
   },
@@ -39,6 +48,9 @@ export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
     category: "panel",
     unit: "db",
     buyPrice: 20990,
+    watts: 460,
+    lengthMm: 1762,
+    widthMm: 1134,
     selectable: true,
     active: true,
   },
@@ -49,6 +61,9 @@ export const SOLAR_MATERIAL_CATALOG: CatalogItem[] = [
     category: "panel",
     unit: "db",
     buyPrice: 19290,
+    watts: 420,
+    lengthMm: 1722,
+    widthMm: 1134,
     selectable: true,
     active: true,
   },

@@ -1,69 +1,117 @@
 ---
+import { plannerModules } from '../../lib/tervezo/modules';
+
 interface Props {
   browserKey: string;
 }
 
 const { browserKey } = Astro.props;
+const modules = plannerModules();
 const start = { lat: 47.6472, lng: 19.1478 };
 ---
 
-<div class="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]" data-tervezo>
-  <form class="grid content-start gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5" data-tervezo-form>
-    <label class="grid gap-1.5 text-sm font-medium">
-      Cím
-      <input
-        name="address"
-        type="text"
-        autocomplete="street-address"
-        placeholder="2017 Pócsmegyer, Táncsics út 10."
-        class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal"
-      />
-    </label>
-    <div class="grid grid-cols-2 gap-3">
+<div
+  class="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]"
+  data-tervezo
+  data-browser-key={browserKey}
+  data-modules={JSON.stringify(modules)}
+  data-start-lat={start.lat}
+  data-start-lng={start.lng}
+>
+  <div class="grid content-start gap-4">
+    <form class="grid content-start gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5" data-tervezo-form>
       <label class="grid gap-1.5 text-sm font-medium">
-        Szélesség
-        <input name="lat" type="number" step="0.00001" value={start.lat} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lat />
+        Cím
+        <input
+          name="address"
+          type="text"
+          autocomplete="street-address"
+          placeholder="2017 Pócsmegyer, Táncsics út 10."
+          class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal"
+        />
       </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="grid gap-1.5 text-sm font-medium">
+          Szélesség
+          <input name="lat" type="number" step="0.00001" value={start.lat} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lat />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Hosszúság
+          <input name="lng" type="number" step="0.00001" value={start.lng} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lng />
+        </label>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="rounded-md bg-[var(--color-sun)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-sun-deep)]">
+          Ház betöltése
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm font-semibold" data-sample>
+          Mintaház
+        </button>
+      </div>
+    </form>
+
+    <div class="grid gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5">
       <label class="grid gap-1.5 text-sm font-medium">
-        Hosszúság
-        <input name="lng" type="number" step="0.00001" value={start.lng} class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal" data-lng />
+        Panel a katalógusból
+        <select data-module class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal">
+          {modules.map((item) => (
+            <option value={item.id}>{item.label}</option>
+          ))}
+        </select>
       </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-md bg-[var(--color-sun)] px-3 py-2 text-sm font-semibold text-white" data-orient="portrait" aria-pressed="true">
+          Álló
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-orient="landscape" aria-pressed="false">
+          Fekvő
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <label class="grid gap-1.5 text-sm font-medium">
+          Szegély, m
+          <input data-setback type="number" min="0" max="1" step="0.05" value="0.3" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 font-normal" />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Dőlés, °
+          <input data-pitch type="number" min="0" max="60" step="1" value="30" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 font-normal" />
+        </label>
+        <label class="grid gap-1.5 text-sm font-medium">
+          Tájolás, °
+          <input data-azimuth type="number" min="0" max="359" step="1" value="180" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 font-normal" />
+        </label>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-md bg-[var(--color-sky-deep)] px-3 py-2 text-sm font-semibold text-white" data-fill>
+          Panelek a felületre
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-draw>
+          Új felület
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-close hidden>
+          Felület lezárása
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-clear-panels>
+          Panelek leszedése
+        </button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-delete-surface>
+          Felület törlése
+        </button>
+      </div>
+      <p class="text-sm text-[var(--color-ink-soft)]" data-status>
+        Tölts be egy házat. A színes felületek közül válassz, a sarkokat húzhatod, aztán a katalóguspanel rákerül a valódi méretével.
+      </p>
     </div>
-    <div class="flex flex-wrap gap-3">
-      <button type="submit" class="rounded-md bg-[var(--color-sun)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--color-sun-deep)]">
-        Ház betöltése
-      </button>
-      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm font-semibold" data-sample>
-        Mintaház
-      </button>
-    </div>
-    <p class="text-sm text-[var(--color-ink-soft)]" data-status>
-      A műholdkép a helyi .env böngészőkulcsa után jelenik meg. A paneleket te rakod a tetőre.
-    </p>
-  </form>
+  </div>
 
   <div class="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-white/70">
-    <div class="flex flex-wrap gap-2 border-b border-[var(--color-line)] bg-white/80 p-2">
-      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place>
-        Panel lerakása
-      </button>
-      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-rotate>
-        Forgatás
-      </button>
-      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-delete>
-        Törlés
-      </button>
-      <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-clear>
-        Mind törlése
-      </button>
-    </div>
-    <div class="h-[420px]" data-map></div>
+    <div class="h-[520px]" data-map></div>
   </div>
 
   <section class="lg:col-span-2 grid gap-4" data-result hidden>
     <div class="grid gap-3 sm:grid-cols-3">
       <article class="rounded-xl bg-white/80 p-4">
-        <p class="text-xs text-[var(--color-ink-soft)]">Lerakott panel</p>
+        <p class="text-xs text-[var(--color-ink-soft)]">Panel</p>
         <p class="font-display text-3xl font-bold" data-panels>0</p>
       </article>
       <article class="rounded-xl bg-white/80 p-4">
@@ -75,220 +123,292 @@ const start = { lat: 47.6472, lng: 19.1478 };
         <p class="font-display text-3xl font-bold"><span data-kwh>0</span> kWh</p>
       </article>
     </div>
+    <div class="grid gap-2" data-surfaces></div>
     <p class="text-sm text-[var(--color-ink-soft)]" data-note></p>
     <a class="inline-flex w-fit rounded-md bg-[var(--color-sky-deep)] px-4 py-2.5 text-sm font-semibold text-white no-underline" data-quote hidden href="/arajanlat">
       Ezzel a panelszámmal új ajánlat
     </a>
-    <div class="overflow-x-auto rounded-xl bg-white/80" data-roofs>
-      <table class="w-full min-w-[640px] text-left text-sm">
-        <thead class="text-[var(--color-ink-soft)]">
-          <tr>
-            <th class="px-3 py-2 font-medium">Tető</th>
-            <th class="px-3 py-2 font-medium">Dőlés</th>
-            <th class="px-3 py-2 font-medium">Tájolás</th>
-            <th class="px-3 py-2 font-medium">Terület</th>
-            <th class="px-3 py-2 font-medium">Napóra</th>
-          </tr>
-        </thead>
-        <tbody data-rows></tbody>
-      </table>
-    </div>
   </section>
 </div>
 
-<script define:vars={{ browserKey, start }}>
-  const PANEL_W = 1.134;
-  const PANEL_H = 1.916;
-  const PANEL_WATT = 450;
-  const YIELD = 1150;
+<script>
+  import { centroid, fillFacet, polygonAreaM2 } from '../../lib/tervezo/layout';
+  import { facingLabel, roofFactor } from '../../lib/tervezo/model';
+
   const root = document.querySelector('[data-tervezo]');
   const form = root.querySelector('[data-tervezo-form]');
   const status = root.querySelector('[data-status]');
   const result = root.querySelector('[data-result]');
-  const rows = root.querySelector('[data-rows]');
   const latInput = root.querySelector('[data-lat]');
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
-  const roofs = root.querySelector('[data-roofs]');
-  const placeButton = root.querySelector('[data-place]');
+  const moduleSelect = root.querySelector('[data-module]');
+  const setbackInput = root.querySelector('[data-setback]');
+  const pitchInput = root.querySelector('[data-pitch]');
+  const azimuthInput = root.querySelector('[data-azimuth]');
+  const surfaceList = root.querySelector('[data-surfaces]');
+  const closeButton = root.querySelector('[data-close]');
+  const drawButton = root.querySelector('[data-draw]');
+  const modules = JSON.parse(root.dataset.modules || '[]');
+  const start = { lat: Number(root.dataset.startLat), lng: Number(root.dataset.startLng) };
+  const browserKey = root.dataset.browserKey || '';
+  const colors = ['#1d4e89', '#2f6f4e', '#6b3f69', '#8a5a2a', '#3d5a80', '#7a3b3b'];
+
   let map = null;
   let marker = null;
   let currentPlan = null;
-  let panels = [];
-  let selected = null;
-  let placing = false;
-  let drag = null;
-  let suppressClick = false;
+  let surfaces = [];
+  let selectedId = 0;
   let nextId = 1;
+  let portrait = true;
+  let mode = 'look';
+  let draft = [];
+  let draftLine = null;
+  let syncing = false;
 
   function setStatus(text) {
     status.textContent = text;
   }
 
-  function roofFactor(azimuth, pitch) {
-    const turn = ((azimuth % 360) + 360) % 360;
-    const fromSouth = Math.min(Math.abs(turn - 180), 360 - Math.abs(turn - 180));
-    const azimuthFactor = fromSouth <= 25 ? 1 : fromSouth <= 50 ? 0.9 : fromSouth <= 80 ? 0.75 : fromSouth <= 110 ? 0.55 : 0.25;
-    const pitchFactor = pitch >= 15 && pitch <= 45 ? 1 : pitch < 15 ? 0.9 : 0.85;
-    return azimuthFactor * pitchFactor;
+  function currentModule() {
+    return modules.find((item) => item.id === moduleSelect.value) || modules[0] || null;
   }
 
-  function offset(lat, lng, eastM, northM) {
-    const latRad = (lat * Math.PI) / 180;
-    return {
-      lat: lat + northM / 111320,
-      lng: lng + eastM / (111320 * Math.cos(latRad)),
-    };
+  function selected() {
+    return surfaces.find((surface) => surface.id === selectedId) || null;
   }
 
-  function corners(lat, lng, azimuth, pitch) {
-    const groundH = Math.max(0.45, PANEL_H * Math.cos((pitch * Math.PI) / 180));
-    const halfW = PANEL_W / 2;
-    const halfH = groundH / 2;
-    const eave = ((azimuth + 90) * Math.PI) / 180;
-    const up = ((azimuth + 180) * Math.PI) / 180;
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([across, along]) => {
-      const east = across * halfW * Math.sin(eave) + along * halfH * Math.sin(up);
-      const north = across * halfW * Math.cos(eave) + along * halfH * Math.cos(up);
-      return offset(lat, lng, east, north);
+  function paintCell(cell) {
+    cell.polygon.setOptions({
+      fillOpacity: cell.on ? 0.9 : 0,
+      strokeWeight: cell.on ? 1 : 0,
     });
   }
 
-  function nearestSegment(lat, lng) {
-    const segments = currentPlan?.segments || [];
-    let best = null;
-    let bestDistance = Infinity;
-    for (const segment of segments) {
-      if (!segment.center) continue;
-      const dLat = segment.center.lat - lat;
-      const dLng = segment.center.lng - lng;
-      const distance = dLat * dLat + dLng * dLng;
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = segment;
-      }
+  function paintSurface(surface) {
+    const on = surface.id === selectedId;
+    surface.shape.setOptions({
+      paths: surface.outline,
+      strokeColor: on ? '#c9841d' : colors[surface.id % colors.length],
+      strokeWeight: on ? 3 : 2,
+      fillColor: colors[surface.id % colors.length],
+      fillOpacity: on ? 0.28 : 0.16,
+    });
+  }
+
+  function clearHandles(surface) {
+    for (const handle of surface.handles) handle.setMap(null);
+    surface.handles = [];
+  }
+
+  function syncHandles() {
+    for (const surface of surfaces) clearHandles(surface);
+    const surface = selected();
+    if (!map || !surface || mode === 'draw') return;
+    surface.outline.forEach((point, index) => {
+      const handle = new window.google.maps.Marker({
+        map,
+        position: point,
+        draggable: true,
+        zIndex: 5,
+        icon: {
+          path: window.google.maps.SymbolPath.CIRCLE,
+          scale: 7,
+          fillColor: '#c9841d',
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+        },
+      });
+      handle.addListener('drag', (event) => {
+        surface.outline[index] = { lat: event.latLng.lat(), lng: event.latLng.lng() };
+        surface.shape.setPaths(surface.outline);
+      });
+      handle.addListener('dragend', () => {
+        fillSurface(surface);
+        renderList();
+        refreshTotals();
+      });
+      surface.handles.push(handle);
+    });
+  }
+
+  function selectSurface(id) {
+    if (mode === 'draw') return;
+    selectedId = id;
+    const surface = selected();
+    syncing = true;
+    if (surface) {
+      pitchInput.value = String(Math.round(surface.pitch));
+      azimuthInput.value = String(Math.round(((surface.azimuth % 360) + 360) % 360));
     }
-    return best;
+    syncing = false;
+    for (const item of surfaces) paintSurface(item);
+    syncHandles();
+    renderList();
   }
 
-  function paint(panel) {
-    const on = panel === selected;
-    panel.polygon.setOptions({
-      paths: corners(panel.lat, panel.lng, panel.azimuth, panel.pitch),
-      fillColor: on ? '#9a6412' : '#c9841d',
-      fillOpacity: 0.9,
-      strokeColor: '#ffffff',
-      strokeWeight: on ? 3 : 1,
+  function fillSurface(surface) {
+    if (!map) return;
+    for (const cell of surface.cells) cell.polygon.setMap(null);
+    const module = currentModule();
+    if (!module) {
+      surface.cells = [];
+      return;
+    }
+    const laid = fillFacet({
+      outline: surface.outline,
+      azimuthDeg: surface.azimuth,
+      pitchDeg: surface.pitch,
+      lengthM: module.lengthM,
+      widthM: module.widthM,
+      portrait,
+      setbackM: Number(setbackInput.value) || 0,
+    });
+    surface.cells = laid.map((cell) => {
+      const polygon = new window.google.maps.Polygon({
+        map,
+        paths: cell.corners,
+        fillColor: '#16324f',
+        fillOpacity: 0.9,
+        strokeColor: '#ffffff',
+        strokeWeight: 1,
+        clickable: true,
+        zIndex: 3,
+      });
+      const item = { on: true, polygon };
+      polygon.addListener('click', (event) => {
+        if (event.stop) event.stop();
+        item.on = !item.on;
+        paintCell(item);
+        renderList();
+        refreshTotals();
+      });
+      return item;
     });
   }
 
-  function refreshCount() {
-    const count = panels.length;
+  function activeCells(surface) {
+    return surface.cells.filter((cell) => cell.on);
+  }
+
+  function renderList() {
+    surfaceList.replaceChildren();
+    surfaces.forEach((surface, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const area = polygonAreaM2(surface.outline);
+      const count = activeCells(surface).length;
+      button.textContent = `${index + 1}. ${surface.facing} · ${Math.round(surface.pitch)}° · ${area} m² · ${count} panel`;
+      button.className = `rounded-xl px-4 py-3 text-left text-sm font-medium ${surface.id === selectedId ? 'bg-[var(--color-sun)] text-white' : 'bg-white/80'}`;
+      button.addEventListener('click', () => selectSurface(surface.id));
+      surfaceList.append(button);
+    });
+  }
+
+  function refreshTotals() {
+    const module = currentModule();
+    const watts = module ? module.watts : 0;
+    let count = 0;
+    let yearly = 0;
+    for (const surface of surfaces) {
+      const on = activeCells(surface).length;
+      count += on;
+      yearly += (on * watts) / 1000 * 1150 * roofFactor(surface.azimuth, surface.pitch);
+    }
     root.querySelector('[data-panels]').textContent = String(count);
-    const kwp = Math.round(count * (PANEL_WATT / 1000) * 10) / 10;
+    const kwp = Math.round((count * watts) / 100) / 10;
     root.querySelector('[data-kwp]').textContent = String(kwp);
-    const yearly = panels.reduce((sum, panel) => sum + (PANEL_WATT / 1000) * YIELD * roofFactor(panel.azimuth, panel.pitch), 0);
     root.querySelector('[data-kwh]').textContent = Math.round(yearly).toLocaleString('hu-HU');
-    if (!count || !currentPlan) {
+    if (!count || !currentPlan || !module) {
       quoteLink.hidden = true;
       return;
     }
     const params = new URLSearchParams();
     params.set('tema', 'napelem');
     params.set('panelek', String(count));
+    params.set('panel', module.id);
     if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
     quoteLink.href = `/arajanlat?${params.toString()}`;
     quoteLink.hidden = false;
   }
 
-  function select(panel) {
-    selected = panel;
-    for (const item of panels) paint(item);
+  function destroySurface(surface) {
+    surface.shape.setMap(null);
+    clearHandles(surface);
+    for (const cell of surface.cells) cell.polygon.setMap(null);
   }
 
-  function clearPanels() {
-    for (const panel of panels) panel.polygon.setMap(null);
-    panels = [];
-    selected = null;
-    refreshCount();
+  function clearPlan() {
+    for (const surface of surfaces) destroySurface(surface);
+    surfaces = [];
+    selectedId = 0;
+    draft = [];
+    if (draftLine) {
+      draftLine.setMap(null);
+      draftLine = null;
+    }
+    mode = 'look';
+    closeButton.hidden = true;
+    drawButton.hidden = false;
   }
 
-  function addPanel(lat, lng) {
-    if (!map) return;
-    const segment = nearestSegment(lat, lng);
-    const panel = {
-      id: nextId++,
-      lat,
-      lng,
-      azimuth: segment ? segment.azimuthDegrees : 180,
-      pitch: segment ? segment.pitchDegrees : 30,
-      polygon: null,
+  function addSurface(outline, pitch, azimuth, facing) {
+    const surface = {
+      id: nextId,
+      outline: outline.map((point) => ({ lat: point.lat, lng: point.lng })),
+      pitch,
+      azimuth,
+      facing: facing || facingLabel(azimuth),
+      cells: [],
+      handles: [],
+      shape: new window.google.maps.Polygon({ map, clickable: true, zIndex: 1 }),
     };
-    panel.polygon = new window.google.maps.Polygon({ map, clickable: true, zIndex: 2 });
-    panel.polygon.addListener('click', (event) => {
+    nextId += 1;
+    surface.shape.addListener('click', (event) => {
       if (event.stop) event.stop();
-      suppressClick = true;
-      select(panel);
+      selectSurface(surface.id);
     });
-    panel.polygon.addListener('mousedown', (event) => {
-      if (event.domEvent) event.domEvent.preventDefault();
-      select(panel);
-      drag = {
-        panel,
-        startLat: event.latLng.lat(),
-        startLng: event.latLng.lng(),
-        originLat: panel.lat,
-        originLng: panel.lng,
-      };
-      map.setOptions({ draggable: false });
-    });
-    panels.push(panel);
-    paint(panel);
-    select(panel);
-    refreshCount();
+    surfaces.push(surface);
+    paintSurface(surface);
+    return surface;
+  }
+
+  function mountPlan(plan) {
+    if (!map) return;
+    clearPlan();
+    currentPlan = plan;
+    result.hidden = false;
+    for (const segment of plan.segments || []) {
+      if (!segment.outline || segment.outline.length < 3) continue;
+      addSurface(segment.outline, segment.pitchDegrees, segment.azimuthDegrees, segment.facing);
+    }
+    if (plan.address) form.querySelector('[name="address"]').value = plan.address;
+    if (plan.center && marker) {
+      const position = { lat: Number(plan.center.lat), lng: Number(plan.center.lng) };
+      latInput.value = String(position.lat);
+      lngInput.value = String(position.lng);
+      marker.setPosition(position);
+      map.panTo(position);
+      map.setZoom(20);
+    }
+    root.querySelector('[data-note]').textContent = surfaces.length
+      ? 'Kattints egy felületre. A sarkait húzva igazítsd a tetőre, válaszd ki a panelt, aztán a Panelek a felületre gombot. Egy panelre kattintva az a darab lekerül, újra kattintva visszakerül.'
+      : 'Ehhez a házhoz a Google nem adott tetőkeretet. Az Új felület gombbal kattints végig a tető sarkain, majd zárd le.';
+    if (surfaces[0]) selectSurface(surfaces[0].id);
+    else renderList();
+    refreshTotals();
+    setStatus(surfaces.length ? 'Válassz felületet, majd rakd tele a kiválasztott panellel.' : 'Rajzold körbe a tetőfelületet a műholdképen.');
   }
 
   function show(plan) {
     currentPlan = plan;
-    clearPanels();
-    result.hidden = false;
-    const measured = plan.segments.length > 0;
-    roofs.hidden = !measured;
-    root.querySelector('[data-note]').textContent = measured
-      ? 'A panel a közeli tető dőlését és tájolását kapja. Kattintással rakod le, húzással mozgatod, a Forgatás 90 fokot fordít.'
-      : 'Ehhez a házhoz a Google nem mért tetőt. A műholdkép megvan: kapcsold be a Panel lerakását, és kattints a házra. A panel alapból délnek néz.';
-    rows.replaceChildren();
-    for (const segment of plan.segments) {
-      const tr = document.createElement('tr');
-      tr.className = 'border-t border-[var(--color-line)]';
-      const cells = [
-        String(segment.index + 1),
-        `${segment.pitchDegrees}°`,
-        `${segment.facing} (${segment.azimuthDegrees}°)`,
-        `${segment.areaM2} m²`,
-        String(segment.sunshineHours),
-      ];
-      for (const text of cells) {
-        const td = document.createElement('td');
-        td.className = 'px-3 py-2';
-        td.textContent = text;
-        tr.append(td);
-      }
-      rows.append(tr);
+    if (map) mountPlan(plan);
+    else {
+      result.hidden = false;
+      setStatus('A térkép tölt. A felületek utána jelennek meg.');
     }
-    if (plan.address) form.querySelector('[name="address"]').value = plan.address;
-    if (plan.center) {
-      const position = { lat: Number(plan.center.lat), lng: Number(plan.center.lng) };
-      latInput.value = String(position.lat);
-      lngInput.value = String(position.lng);
-      if (map && marker) {
-        marker.setPosition(position);
-        map.panTo(position);
-        map.setZoom(19);
-      }
-    }
-    refreshCount();
   }
 
   async function loadHouse(body) {
@@ -304,7 +424,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     show(payload);
-    setStatus(payload.segments?.length ? 'Kapcsold be a Panel lerakását, és kattints a tetőre.' : 'Tetőméret nincs, a műholdkép igen. Kapcsold be a Panel lerakását, és kattints a házra.');
   }
 
   form.addEventListener('submit', (event) => {
@@ -320,42 +439,135 @@ const start = { lat: 47.6472, lng: 19.1478 };
     loadHouse({ sample: true });
   });
 
-  function setPlacing(next) {
-    placing = next;
-    placeButton.classList.toggle('bg-[var(--color-sun)]', placing);
-    placeButton.classList.toggle('text-white', placing);
-    placeButton.setAttribute('aria-pressed', placing ? 'true' : 'false');
+  function setPortrait(next) {
+    portrait = next;
+    for (const button of root.querySelectorAll('[data-orient]')) {
+      const on = (button.dataset.orient === 'portrait') === portrait;
+      button.classList.toggle('bg-[var(--color-sun)]', on);
+      button.classList.toggle('text-white', on);
+      button.classList.toggle('border', !on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    for (const surface of surfaces) {
+      if (surface.cells.length) fillSurface(surface);
+    }
+    renderList();
+    refreshTotals();
   }
 
-  placeButton.addEventListener('click', () => {
-    setPlacing(!placing);
-    setStatus(placing ? 'Kattints a tetőre: oda kerül egy panel.' : 'A lerakás ki van kapcsolva. A térkép mozgatható.');
+  root.querySelector('[data-orient="portrait"]').addEventListener('click', () => setPortrait(true));
+  root.querySelector('[data-orient="landscape"]').addEventListener('click', () => setPortrait(false));
+
+  moduleSelect.addEventListener('change', () => {
+    for (const surface of surfaces) {
+      if (surface.cells.length) fillSurface(surface);
+    }
+    renderList();
+    refreshTotals();
   });
 
-  root.querySelector('[data-rotate]').addEventListener('click', () => {
-    const panel = selected || panels[panels.length - 1];
-    if (!panel) return;
-    panel.azimuth = (panel.azimuth + 90) % 360;
-    select(panel);
-    refreshCount();
+  setbackInput.addEventListener('change', () => {
+    for (const surface of surfaces) {
+      if (surface.cells.length) fillSurface(surface);
+    }
+    renderList();
+    refreshTotals();
   });
 
-  root.querySelector('[data-delete]').addEventListener('click', () => {
-    const panel = selected || panels[panels.length - 1];
-    if (!panel) return;
-    panel.polygon.setMap(null);
-    panels = panels.filter((item) => item !== panel);
-    selected = panels[panels.length - 1] || null;
-    if (selected) paint(selected);
-    refreshCount();
+  function readAngle(input, fallback, max) {
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return fallback;
+    return Math.max(0, Math.min(max, value));
+  }
+
+  pitchInput.addEventListener('change', () => {
+    if (syncing) return;
+    const surface = selected();
+    if (!surface) return;
+    surface.pitch = readAngle(pitchInput, 30, 60);
+    if (surface.cells.length) fillSurface(surface);
+    renderList();
+    refreshTotals();
   });
 
-  root.querySelector('[data-clear]').addEventListener('click', () => {
-    clearPanels();
+  azimuthInput.addEventListener('change', () => {
+    if (syncing) return;
+    const surface = selected();
+    if (!surface) return;
+    surface.azimuth = readAngle(azimuthInput, 180, 359);
+    surface.facing = facingLabel(surface.azimuth);
+    if (surface.cells.length) fillSurface(surface);
+    renderList();
+    refreshTotals();
+  });
+
+  root.querySelector('[data-fill]').addEventListener('click', () => {
+    const surface = selected();
+    if (!surface) {
+      setStatus('Előbb kattints egy tetőfelületre.');
+      return;
+    }
+    fillSurface(surface);
+    renderList();
+    refreshTotals();
+    const count = activeCells(surface).length;
+    setStatus(count ? `${count} panel került a felületre. Egy panelre kattintva leveszed.` : 'Ebbe a keretbe a szegéllyel egy panel sem fér. Húzd nagyobbra a sarkokat, vagy csökkentsd a szegélyt.');
+  });
+
+  root.querySelector('[data-clear-panels]').addEventListener('click', () => {
+    const surface = selected();
+    if (!surface) return;
+    for (const cell of surface.cells) cell.polygon.setMap(null);
+    surface.cells = [];
+    renderList();
+    refreshTotals();
+  });
+
+  root.querySelector('[data-delete-surface]').addEventListener('click', () => {
+    const surface = selected();
+    if (!surface || mode === 'draw') return;
+    destroySurface(surface);
+    surfaces = surfaces.filter((item) => item !== surface);
+    selectedId = surfaces[0]?.id || 0;
+    if (selectedId) selectSurface(selectedId);
+    else {
+      renderList();
+      refreshTotals();
+    }
+  });
+
+  drawButton.addEventListener('click', () => {
+    if (!map) return;
+    mode = 'draw';
+    draft = [];
+    if (draftLine) draftLine.setPath([]);
+    for (const surface of surfaces) clearHandles(surface);
+    closeButton.hidden = false;
+    drawButton.hidden = true;
+    setStatus('Kattints a tető sarkaira. Legalább három pont után zárd le a felületet.');
+  });
+
+  closeButton.addEventListener('click', () => {
+    if (draft.length < 3) {
+      setStatus('Legalább három sarok kell.');
+      return;
+    }
+    const pitch = readAngle(pitchInput, 30, 60);
+    const azimuth = readAngle(azimuthInput, 180, 359);
+    const surface = addSurface(draft, pitch, azimuth, facingLabel(azimuth));
+    draft = [];
+    if (draftLine) draftLine.setPath([]);
+    mode = 'look';
+    closeButton.hidden = true;
+    drawButton.hidden = false;
+    selectSurface(surface.id);
+    const middle = centroid(surface.outline);
+    map.panTo(middle);
+    setStatus('A felület megvan. Állítsd a dőlést, ha kell, aztán rakd tele.');
   });
 
   if (!browserKey) {
-    mapSlot.textContent = 'A műholdképhez a helyi .env fájlba kell a PUBLIC_GOOGLE_MAPS_BROWSER_KEY. A kulcs engedélyezett címei között legyen a http://127.0.0.1:4321/* is.';
+    mapSlot.textContent = 'A műholdképhez a helyi .env fájlba kell a PUBLIC_GOOGLE_MAPS_BROWSER_KEY.';
     mapSlot.classList.add('grid', 'place-items-center', 'px-6', 'text-center', 'text-sm', 'text-[var(--color-ink-soft)]');
   } else {
     const script = document.createElement('script');
@@ -365,32 +577,20 @@ const start = { lat: 47.6472, lng: 19.1478 };
       const maps = window.google.maps;
       map = new maps.Map(mapSlot, {
         center: start,
-        zoom: 19,
+        zoom: 20,
         mapTypeId: 'satellite',
         tilt: 0,
         gestureHandling: 'greedy',
       });
       marker = new maps.Marker({ map, position: start });
+      draftLine = new maps.Polyline({ map, strokeColor: '#c9841d', strokeWeight: 3, path: [] });
       map.addListener('click', (event) => {
-        if (suppressClick) {
-          suppressClick = false;
-          return;
-        }
-        if (!placing) return;
-        addPanel(event.latLng.lat(), event.latLng.lng());
+        if (mode !== 'draw') return;
+        draft.push({ lat: event.latLng.lat(), lng: event.latLng.lng() });
+        draftLine.setPath(draft);
+        setStatus(`${draft.length} sarok. Legalább 3 után zárd le a felületet.`);
       });
-      map.addListener('mousemove', (event) => {
-        if (!drag) return;
-        drag.panel.lat = drag.originLat + (event.latLng.lat() - drag.startLat);
-        drag.panel.lng = drag.originLng + (event.latLng.lng() - drag.startLng);
-        paint(drag.panel);
-      });
-      map.addListener('mouseup', () => {
-        if (!drag) return;
-        drag = null;
-        suppressClick = true;
-        map.setOptions({ draggable: true });
-      });
+      if (currentPlan) mountPlan(currentPlan);
     };
     document.head.append(script);
   }

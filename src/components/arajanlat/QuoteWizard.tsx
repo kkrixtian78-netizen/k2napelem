@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SOLAR_ROOFS, fireDisconnectQty } from '../../lib/arajanlat/solar-bom';
 import {
   HEAT_GROUPS,
@@ -65,6 +65,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
 
   // Solar
   const [panelId, setPanelId] = useState('');
+  const plannerPanelRef = useRef('');
   const [panelCount, setPanelCount] = useState(12);
   const [inverterId, setInverterId] = useState('');
   const [storageId, setStorageId] = useState('bat-none');
@@ -99,6 +100,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     }
     const address = params.get('cim');
     if (address) setCustomerAddress(address);
+    plannerPanelRef.current = params.get('panel') || '';
     const topicParam = params.get('tema');
     if (topicParam === 'napelem' || topicParam === 'villany' || topicParam === 'futes') {
       setTopic(topicParam);
@@ -129,7 +131,8 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           const panels = items.filter((c) => c.category === 'panel');
           const invs = items.filter((c) => c.category === 'inverter');
           const bats = items.filter((c) => c.category === 'tarolo');
-          setPanelId(panels[0]?.id ?? '');
+          const fromPlanner = plannerPanelRef.current;
+          setPanelId(panels.some((item) => item.id === fromPlanner) ? fromPlanner : panels[0]?.id ?? '');
           setInverterId(invs[0]?.id ?? '');
           setStorageId('bat-none');
           setRoofTypeId('roof-cserep');

@@ -74,6 +74,12 @@ export type CatalogItem = {
   unit: string;
   /** Beszerzési / vételár (nettó Ft) */
   buyPrice: number;
+  /** Napelem modul névleges teljesítménye. A tervező ebből számol. */
+  watts?: number;
+  /** Napelem modul hossza milliméterben, a gyártói adatlap szerint. */
+  lengthMm?: number;
+  /** Napelem modul szélessége milliméterben, a gyártói adatlap szerint. */
+  widthMm?: number;
   notes?: string;
   /** Ha false, csak automatikusan kerülhet ajánlatba (nem választható főanyag) */
   selectable?: boolean;
