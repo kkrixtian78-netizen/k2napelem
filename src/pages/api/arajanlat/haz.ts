@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { planFromInsights, sampleHouse, type HousePlan } from '../../../lib/tervezo/model';
+import { preciseOutlines } from '../../../lib/tervezo/roof-dsm';
 
 export const prerender = false;
 
@@ -110,7 +111,13 @@ export const POST: APIRoute = async ({ request }) => {
     const house = await insights(lat, lng, key);
     if (house.missing) return json(openOnMap(lat, lng, label));
     if (house.failed || !house.body) return json({ error: 'A tetőadat most nem jött meg.' }, 502);
-    const plan: HousePlan = planFromInsights(house.body, 'google', label);
+    let outlines = null;
+    try {
+      outlines = await preciseOutlines(house.body, key);
+    } catch {
+      outlines = null;
+    }
+    const plan: HousePlan = planFromInsights(house.body, 'google', label, outlines);
     if (!plan.segments.length) return json(openOnMap(plan.center.lat, plan.center.lng, label));
     return json(plan);
   } catch {

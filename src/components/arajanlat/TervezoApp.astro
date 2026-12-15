@@ -850,8 +850,11 @@ const start = { lat: 47.6472, lng: 19.1478 };
       map.panTo(position);
       map.setZoom(20);
     }
+    const measured = plan.outlineSource === 'dsm' || plan.outlineSource === 'reszben';
     root.querySelector('[data-note]').textContent = surfaces.length
-      ? 'Kattints egy felületre. A sarkait húzva igazítsd a tetőre, válaszd ki a panelt, aztán a Panelek a felületre gombot. Egy panelre kattintva az a darab lekerül, újra kattintva visszakerül.'
+      ? measured
+        ? 'A tetőélek a mért magasságból követik a felületet. Kattints egy felületre, válaszd ki a panelt, aztán a Panelek a felületre gombot. A sarkok húzhatók. Egy panelre kattintva az a darab lekerül, újra kattintva visszakerül.'
+        : 'Kattints egy felületre. A sarkait húzva igazítsd a tetőre, válaszd ki a panelt, aztán a Panelek a felületre gombot. Egy panelre kattintva az a darab lekerül, újra kattintva visszakerül.'
       : 'Ehhez a házhoz a Google nem adott tetőkeretet. Az Új felület gombbal kattints végig a tető sarkain, majd zárd le.';
     if (surfaces[0]) selectSurface(surfaces[0].id);
     else renderList();

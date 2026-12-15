@@ -37,6 +37,8 @@ export type HousePlan = {
   kwp: number;
   yearlyKwh: number;
   note: string;
+  /** dsm: a körvonal a magassági modellből van. reszben: csak egy részük. keret: a régi téglalap. */
+  outlineSource?: 'dsm' | 'reszben' | 'keret';
 };
 
 type LatLng = { latitude?: number; longitude?: number };
@@ -44,6 +46,7 @@ type LatLng = { latitude?: number; longitude?: number };
 type RawSegment = {
   pitchDegrees?: number;
   azimuthDegrees?: number;
+  planeHeightAtCenterMeters?: number;
   stats?: { areaMeters2?: number; groundAreaMeters2?: number; sunshineQuantiles?: number[] };
   center?: LatLng;
   boundingBox?: { sw?: LatLng; ne?: LatLng };
@@ -143,8 +146,20 @@ function medianSunshine(quantiles: number[] | undefined) {
   return quantiles[Math.floor(quantiles.length / 2)] || 0;
 }
 
-export function planFromInsights(raw: RawInsights, source: HousePlan['source'], address: string): HousePlan {
+function usableRing(ring: LngLat[] | null | undefined) {
+  if (!ring || ring.length < 3 || ring.length > 40) return null;
+  if (!ring.every((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng) && Math.abs(item.lat) <= 90 && Math.abs(item.lng) <= 180)) return null;
+  return ring;
+}
+
+export function planFromInsights(
+  raw: RawInsights,
+  source: HousePlan['source'],
+  address: string,
+  outlines?: Array<LngLat[] | null> | null,
+): HousePlan {
   const potential = raw.solarPotential || {};
+  let preciseCount = 0;
   const segments = (potential.roofSegmentStats || []).map((segment, index) => {
     const pitch = segment.pitchDegrees || 0;
     const azimuth = segment.azimuthDegrees || 0;
@@ -154,7 +169,10 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
     const ne = point(segment.boundingBox?.ne);
     const box = sw && ne && Math.abs(ne.lat - sw.lat) > 1e-7 && Math.abs(ne.lng - sw.lng) > 1e-7 ? outlineFromBounds(sw, ne) : [];
     const centerPoint = point(segment.center);
-    const outline = box.length >= 3 ? box : centerPoint ? rectangleForArea(centerPoint, azimuth, Math.max(ground, 1)) : [];
+    const fallback = box.length >= 3 ? box : centerPoint ? rectangleForArea(centerPoint, azimuth, Math.max(ground, 1)) : [];
+    const precise = usableRing(outlines?.[index]);
+    if (precise) preciseCount += 1;
+    const outline = precise || fallback;
     const panels = panelsForArea(area);
     const kwp = (panels * MODULE_WATTS) / 1000;
     const yearlyKwh = Math.round(kwp * YIELD_KWH_PER_KWP * roofFactor(azimuth, pitch));
@@ -178,6 +196,7 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
   const kwp = round1(segments.reduce((sum, segment) => sum + segment.kwp, 0));
   const yearlyKwh = segments.reduce((sum, segment) => sum + segment.yearlyKwh, 0);
   const center = point(raw.center) || segments.find((segment) => segment.center)?.center || { lat: 47.647, lng: 19.148 };
+  const outlineSource = preciseCount === 0 ? 'keret' : preciseCount === segments.length ? 'dsm' : 'reszben';
   return {
     source,
     address,
@@ -192,7 +211,13 @@ export function planFromInsights(raw: RawInsights, source: HousePlan['source'], 
     panels,
     kwp,
     yearlyKwh,
-    note: 'A tetőfelület a Google kerete. A sarkok húzhatók, a panelek a kiválasztott katalógusmodul méretével kerülnek rá.',
+    outlineSource,
+    note:
+      outlineSource === 'dsm'
+        ? 'A tetőél a Google magassági modelljéből van, a tényleges szélére igazítva. A sarkok húzhatók, a panelek a kiválasztott katalógusmodul méretével kerülnek rá.'
+        : outlineSource === 'reszben'
+          ? 'A tetőél egy része a magassági modellből van, a többi a Google kerete. A sarkok húzhatók, a panelek a kiválasztott katalógusmodul méretével kerülnek rá.'
+          : 'A tetőfelület a Google kerete. A sarkok húzhatók, a panelek a kiválasztott katalógusmodul méretével kerülnek rá.',
   };
 }
 
