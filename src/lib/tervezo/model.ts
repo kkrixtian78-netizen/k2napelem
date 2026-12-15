@@ -1,9 +1,9 @@
 import { outlineFromBounds, rectangleForArea, type LngLat } from './layout';
 
-/** A kalkulátorral közös kiindulás: 450 W, kb. 2,17 m², 1150 kWh/kWp/év. */
+/** 450 W, kb. 2,17 m². A 1 243 kWh/kWp a PVGIS-SARAH2 értéke Budapest környékén, délen, 35°-on, 14% veszteséggel. */
 export const MODULE_WATTS = 450;
 export const MODULE_AREA_M2 = 2.17;
-export const YIELD_KWH_PER_KWP = 1150;
+export const YIELD_KWH_PER_KWP = 1243;
 /** Szegély, kémény és járda: a tetőfelületnek csak egy része rakható tele. */
 export const USABLE_ROOF_FACTOR = 0.65;
 
@@ -69,13 +69,49 @@ export function facingLabel(azimuthDegrees: number) {
   return names[Math.round(turn / 45) % 8];
 }
 
-/** 1 délre, 20–40 fokos tetőn. Észak és a lapos tető lejjebb kerül. */
+const AZIMUTH_YIELD: Array<[number, number]> = [
+  [0, 1],
+  [20, 0.987],
+  [45, 0.938],
+  [90, 0.78],
+  [135, 0.64],
+  [180, 0.503],
+];
+
+const PITCH_YIELD: Array<[number, number]> = [
+  [0, 0.834],
+  [10, 0.908],
+  [15, 0.938],
+  [25, 0.98],
+  [35, 1],
+  [45, 0.997],
+  [55, 0.97],
+  [60, 0.948],
+  [90, 0.72],
+];
+
+function curve(points: Array<[number, number]>, value: number) {
+  if (value <= points[0][0]) return points[0][1];
+  const last = points[points.length - 1];
+  if (value >= last[0]) return last[1];
+  for (let index = 1; index < points.length; index += 1) {
+    const [right, rightValue] = points[index];
+    const [left, leftValue] = points[index - 1];
+    if (value <= right) {
+      const span = right - left;
+      const t = span === 0 ? 0 : (value - left) / span;
+      return leftValue + (rightValue - leftValue) * t;
+    }
+  }
+  return last[1];
+}
+
+/** Dél, 35° = 1. Kelet és nyugat kb. 0,78, észak kb. 0,50. A PVGIS-SARAH2 budapesti arányai. */
 export function roofFactor(azimuthDegrees: number, pitchDegrees: number) {
   const turn = ((azimuthDegrees % 360) + 360) % 360;
   const fromSouth = Math.min(Math.abs(turn - 180), 360 - Math.abs(turn - 180));
-  const azimuth = fromSouth <= 25 ? 1 : fromSouth <= 50 ? 0.9 : fromSouth <= 80 ? 0.75 : fromSouth <= 110 ? 0.55 : 0.25;
-  const pitch = pitchDegrees >= 15 && pitchDegrees <= 45 ? 1 : pitchDegrees < 15 ? 0.9 : 0.85;
-  return azimuth * pitch;
+  const pitch = Math.min(90, Math.max(0, pitchDegrees));
+  return curve(AZIMUTH_YIELD, fromSouth) * curve(PITCH_YIELD, pitch);
 }
 
 export function panelsForArea(areaM2: number) {

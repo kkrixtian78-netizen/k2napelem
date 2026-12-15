@@ -43,6 +43,8 @@ export const POST: APIRoute = async ({ request }) => {
   const lines = built.lines;
   const totals = withTotals(lines);
 
+  const annualKwh = Number(body.annualKwh);
+  const yieldSource = body.yieldSource === 'pvgis' || body.yieldSource === 'becsles' ? body.yieldSource : undefined;
   const quote = saveQuote({
     id: body.id,
     topic,
@@ -55,6 +57,8 @@ export const POST: APIRoute = async ({ request }) => {
     lines,
     totalBuy: totals.totalBuy,
     totalSell: totals.totalSell,
+    annualKwh: Number.isFinite(annualKwh) && annualKwh > 0 && yieldSource ? Math.round(annualKwh) : undefined,
+    yieldSource: Number.isFinite(annualKwh) && annualKwh > 0 ? yieldSource : undefined,
   });
 
   return Response.json({ quote });

@@ -34,6 +34,8 @@ export type QuoteDocumentData = {
   totalSell: number;
   /** Előnézetnél true — „Piszkozat előnézet” jelzés */
   draftPreview?: boolean;
+  annualKwh?: number;
+  yieldSource?: 'pvgis' | 'becsles';
 };
 
 export default function QuoteDocument({
@@ -48,7 +50,15 @@ export default function QuoteDocument({
   const margin = quote.totalSell - quote.totalBuy;
   const vat = vatFromNet(quote.totalSell);
   const gross = grossFromNet(quote.totalSell);
-  const solarYield = quote.topic === 'napelem' ? solarYieldFromLines(quote.lines) : null;
+  const solarYield =
+    quote.topic === 'napelem'
+      ? solarYieldFromLines(
+          quote.lines,
+          quote.annualKwh && quote.yieldSource
+            ? { annualKwh: quote.annualKwh, source: quote.yieldSource }
+            : null,
+        )
+      : null;
   const laborLines = quote.lines.filter((line) => line.category === 'munkadij');
   const productLines = quote.lines.filter((line) => line.category !== 'munkadij');
   const solarLaborAtEnd = quote.topic === 'napelem';
@@ -133,10 +143,13 @@ export default function QuoteDocument({
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-            Tervezési becslés, nem helyszíni felmérés. Fajlagos termelés:{' '}
-            {formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év (Magyarország, déli tájolás, kb. 35°
-            dőlés, árnyék nélkül). Az áram értéke: {formatCount(solarYield.priceHufPerKwh)} Ft/kWh (lakossági,
-            átlagfogyasztás feletti ár nagyságrendje).
+            {solarYield.source === 'pvgis'
+              ? `PVGIS számítás a tervezőben lerakott panelek helye, dőlése és iránya szerint (${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év). 14% rendszerveszteség. A közeli fák és épületek árnyéka nincs benne.`
+              : solarYield.source === 'becsles'
+                ? `Becsült hozam a tető iránya szerint (${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év). Kelet–nyugat a déli hozam kb. 78%-a.`
+                : `Tervezési becslés, nem helyszíni felmérés. Fajlagos termelés: ${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év (Magyarország, déli tájolás, kb. 35° dőlés, árnyék nélkül).`}
+            {' '}Az áram értéke: {formatCount(solarYield.priceHufPerKwh)} Ft/kWh (lakossági, átlagfogyasztás
+            feletti ár nagyságrendje).
           </p>
         </section>
       ) : null}

@@ -19,6 +19,8 @@ export type SolarYieldSummary = {
   annualValueHuf: number;
   yieldKwhPerKwpYear: number;
   priceHufPerKwh: number;
+  /** alap: a fix 1 150. pvgis: a tervező helyszíni száma. becsles: a tervező iránya, PVGIS nélkül. */
+  source: 'alap' | 'pvgis' | 'becsles';
 };
 
 /** A katalógusnévből, pl. „… 620W napelem …”. */
@@ -32,6 +34,7 @@ export function panelWattsFromName(name: string): number | null {
 
 export function solarYieldFromLines(
   lines: Array<{ name: string; quantity: number; category: string }>,
+  measured?: { annualKwh: number; source: 'pvgis' | 'becsles' } | null,
 ): SolarYieldSummary | null {
   const panels = lines.filter((line) => line.category === 'panel' && line.quantity > 0);
   if (!panels.length) return null;
@@ -49,7 +52,9 @@ export function solarYieldFromLines(
   if (panelCount <= 0 || wattsTotal <= 0) return null;
 
   const kwp = wattsTotal / 1000;
-  const annualKwh = Math.round(kwp * SOLAR_YIELD_KWH_PER_KWP_YEAR);
+  const measuredKwh =
+    measured && Number.isFinite(measured.annualKwh) && measured.annualKwh > 0 ? measured : null;
+  const annualKwh = measuredKwh ? Math.round(measuredKwh.annualKwh) : Math.round(kwp * SOLAR_YIELD_KWH_PER_KWP_YEAR);
   const annualValueHuf = Math.round(annualKwh * SOLAR_ELECTRICITY_HUF_PER_KWH);
 
   return {
@@ -58,7 +63,8 @@ export function solarYieldFromLines(
     kwp,
     annualKwh,
     annualValueHuf,
-    yieldKwhPerKwpYear: SOLAR_YIELD_KWH_PER_KWP_YEAR,
+    yieldKwhPerKwpYear: kwp > 0 ? Math.round(annualKwh / kwp) : SOLAR_YIELD_KWH_PER_KWP_YEAR,
     priceHufPerKwh: SOLAR_ELECTRICITY_HUF_PER_KWH,
+    source: measuredKwh ? measuredKwh.source : 'alap',
   };
 }

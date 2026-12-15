@@ -68,6 +68,9 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   const plannerPanelRef = useRef('');
   const plannerInverterRef = useRef('');
   const plannerStorageRef = useRef('');
+  const plannerYieldRef = useRef(0);
+  const plannerYieldCountRef = useRef(0);
+  const plannerYieldSourceRef = useRef<'pvgis' | 'becsles' | ''>('');
   const [panelCount, setPanelCount] = useState(12);
   const [inverterId, setInverterId] = useState('');
   const [storageId, setStorageId] = useState('bat-none');
@@ -99,6 +102,13 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
       setPanelCount(count);
       setOptimizerQty(count);
       setPlannerNote('A panelszám a tervezőből jött. A tető típusát még válaszd ki.');
+      const produced = Number(params.get('termeles'));
+      const source = params.get('hozam');
+      if (Number.isFinite(produced) && produced > 0 && (source === 'pvgis' || source === 'becsles')) {
+        plannerYieldRef.current = Math.round(produced);
+        plannerYieldCountRef.current = count;
+        plannerYieldSourceRef.current = source;
+      }
     }
     const address = params.get('cim');
     if (address) setCustomerAddress(address);
@@ -237,6 +247,18 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     customerAddress,
   ]);
 
+  function plannerAnnual(count: number): { annualKwh?: number; yieldSource?: 'pvgis' | 'becsles' } {
+    const base = plannerYieldRef.current;
+    const baseCount = plannerYieldCountRef.current;
+    const source = plannerYieldSourceRef.current;
+    if (!base || !baseCount || (source !== 'pvgis' && source !== 'becsles')) return {};
+    if (panelId && plannerPanelRef.current && panelId !== plannerPanelRef.current) return {};
+    return {
+      annualKwh: Math.round(base * (count / baseCount)),
+      yieldSource: source,
+    };
+  }
+
   async function onSave(e: FormEvent, status: 'draft' | 'final') {
     e.preventDefault();
     const selection = selectionPayload();
@@ -259,6 +281,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           customerEmail,
           status,
           lines: preview?.lines,
+          ...plannerAnnual(panelCount),
         }),
       });
       const data = await res.json();
@@ -1119,6 +1142,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
                 totalBuy: preview.totalBuy,
                 totalSell: preview.totalSell,
                 draftPreview: true,
+                ...plannerAnnual(panelCount),
               }}
             />
           </div>
