@@ -6,7 +6,7 @@
 
 A tetőtervező az árajánlatkészítő menüjében van: http://127.0.0.1:4321/arajanlat/tervezo. A nyilvános k2napelem.hu oldalra nem való, és a menüben sincs ott.
 
-A cím a helyi szerveren megy a Google Geocodingra, utána a Solar API `buildingInsights` hívásra. A kulcsok a projekt mappájának `.env` fájljában vannak, a Gitbe nem kerülnek:
+A cím a helyi szerveren megy a Google Geocodingra, utána a Solar API `buildingInsights` hívásra. Ha a Solar API nem mért tetőt, a műholdkép akkor is a házra ugrik, és a paneleket kézzel lehet lerakni. A kulcsok a projekt mappájának `.env` fájljában vannak, a Gitbe nem kerülnek:
 
 - `GOOGLE_MAPS_SERVER_KEY` — a K2 tervezo szerver kulcsa, Geocoding és Solar korláttal
 - `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` — a Térképolvasó kulcs, csak Maps JavaScript, és a webhelyek között ott a `http://127.0.0.1:4321/*`

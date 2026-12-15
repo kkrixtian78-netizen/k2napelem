@@ -79,7 +79,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     <a class="inline-flex w-fit rounded-md bg-[var(--color-sky-deep)] px-4 py-2.5 text-sm font-semibold text-white no-underline" data-quote hidden href="/arajanlat">
       Ezzel a panelszámmal új ajánlat
     </a>
-    <div class="overflow-x-auto rounded-xl bg-white/80">
+    <div class="overflow-x-auto rounded-xl bg-white/80" data-roofs>
       <table class="w-full min-w-[640px] text-left text-sm">
         <thead class="text-[var(--color-ink-soft)]">
           <tr>
@@ -110,6 +110,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
+  const roofs = root.querySelector('[data-roofs]');
   const placeButton = root.querySelector('[data-place]');
   let map = null;
   let marker = null;
@@ -252,7 +253,11 @@ const start = { lat: 47.6472, lng: 19.1478 };
     currentPlan = plan;
     clearPanels();
     result.hidden = false;
-    root.querySelector('[data-note]').textContent = 'A panel a közeli tető dőlését és tájolását kapja. Kattintással rakod le, húzással mozgatod, a Forgatás 90 fokot fordít.';
+    const measured = plan.segments.length > 0;
+    roofs.hidden = !measured;
+    root.querySelector('[data-note]').textContent = measured
+      ? 'A panel a közeli tető dőlését és tájolását kapja. Kattintással rakod le, húzással mozgatod, a Forgatás 90 fokot fordít.'
+      : 'Ehhez a házhoz a Google nem mért tetőt. A műholdkép megvan: kapcsold be a Panel lerakását, és kattints a házra. A panel alapból délnek néz.';
     rows.replaceChildren();
     for (const segment of plan.segments) {
       const tr = document.createElement('tr');
@@ -299,7 +304,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     show(payload);
-    setStatus('Kapcsold be a Panel lerakását, és kattints a tetőre.');
+    setStatus(payload.segments?.length ? 'Kapcsold be a Panel lerakását, és kattints a tetőre.' : 'Tetőméret nincs, a műholdkép igen. Kapcsold be a Panel lerakását, és kattints a házra.');
   }
 
   form.addEventListener('submit', (event) => {

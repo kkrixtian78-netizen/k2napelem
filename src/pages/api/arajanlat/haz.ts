@@ -31,16 +31,44 @@ async function geocode(address: string, key: string) {
   return { lat: location.lat as number, lng: location.lng as number, address: String(hit.formatted_address || address) };
 }
 
-async function insights(lat: number, lng: number, key: string) {
+async function insightsAt(lat: number, lng: number, key: string, quality: string) {
   const url = new URL('https://solar.googleapis.com/v1/buildingInsights:findClosest');
   url.searchParams.set('location.latitude', String(lat));
   url.searchParams.set('location.longitude', String(lng));
-  url.searchParams.set('requiredQuality', 'HIGH');
+  url.searchParams.set('requiredQuality', quality);
   url.searchParams.set('key', key);
   const response = await fetch(url);
   if (response.status === 404) return { missing: true as const };
   if (!response.ok) return { missing: false as const, failed: true as const };
   return { missing: false as const, failed: false as const, body: await response.json() };
+}
+
+function openOnMap(lat: number, lng: number, address: string): HousePlan {
+  return {
+    source: 'google',
+    address,
+    imageryDate: '',
+    imageryQuality: '',
+    center: { lat, lng },
+    segments: [],
+    googlePanels: 0,
+    panelWatts: 450,
+    panelWidthM: 1.134,
+    panelHeightM: 1.916,
+    panels: 0,
+    kwp: 0,
+    yearlyKwh: 0,
+    note: 'A Google nem mért tetőt ehhez a házhoz. A műholdképen a paneleket kézzel lehet lerakni.',
+  };
+}
+
+async function insights(lat: number, lng: number, key: string) {
+  for (const quality of ['HIGH', 'MEDIUM', 'LOW']) {
+    const house = await insightsAt(lat, lng, key, quality);
+    if (!house.missing && !house.failed) return house;
+    if (house.failed) return house;
+  }
+  return { missing: true as const };
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -78,16 +106,12 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
+    const label = address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     const house = await insights(lat, lng, key);
-    if (house.missing) {
-      return json({
-        error: 'Ehhez a házhoz nincs tetőadat. A légifelvétel régebbi lehet, mint az épület. Holnap a kézi tetőrajz erre az esetre készül.',
-        center: { lat, lng },
-      }, 404);
-    }
+    if (house.missing) return json(openOnMap(lat, lng, label));
     if (house.failed || !house.body) return json({ error: 'A tetőadat most nem jött meg.' }, 502);
-    const plan: HousePlan = planFromInsights(house.body, 'google', address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-    if (!plan.segments.length) return json({ error: 'A ház megvan, de tetőfelület nem jött vissza.' }, 404);
+    const plan: HousePlan = planFromInsights(house.body, 'google', label);
+    if (!plan.segments.length) return json(openOnMap(plan.center.lat, plan.center.lng, label));
     return json(plan);
   } catch {
     return json({ error: 'A tetőadat most nem jött meg.' }, 502);
