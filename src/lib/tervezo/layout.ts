@@ -81,6 +81,18 @@ export function rectangleForArea(center: LngLat, azimuthDeg: number, groundAreaM
   return corners.map(([sx, sy]) => fromLocal(sx * across, sy * along, origin, azimuthDeg));
 }
 
+export function pathLengthM(points: LngLat[]) {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const origin = points[index - 1];
+    const next = points[index];
+    const east = (next.lng - origin.lng) * metersPerDegLng(origin.lat);
+    const north = (next.lat - origin.lat) * 111320;
+    total += Math.hypot(east, north);
+  }
+  return Math.round(total * 10) / 10;
+}
+
 export function polygonAreaM2(outline: LngLat[]) {
   if (outline.length < 3) return 0;
   const origin = centroid(outline);

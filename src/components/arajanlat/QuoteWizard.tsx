@@ -66,6 +66,8 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   // Solar
   const [panelId, setPanelId] = useState('');
   const plannerPanelRef = useRef('');
+  const plannerInverterRef = useRef('');
+  const plannerStorageRef = useRef('');
   const [panelCount, setPanelCount] = useState(12);
   const [inverterId, setInverterId] = useState('');
   const [storageId, setStorageId] = useState('bat-none');
@@ -101,6 +103,8 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     const address = params.get('cim');
     if (address) setCustomerAddress(address);
     plannerPanelRef.current = params.get('panel') || '';
+    plannerInverterRef.current = params.get('inverter') || '';
+    plannerStorageRef.current = params.get('tarolo') || '';
     const topicParam = params.get('tema');
     if (topicParam === 'napelem' || topicParam === 'villany' || topicParam === 'futes') {
       setTopic(topicParam);
@@ -132,9 +136,11 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           const invs = items.filter((c) => c.category === 'inverter');
           const bats = items.filter((c) => c.category === 'tarolo');
           const fromPlanner = plannerPanelRef.current;
+          const fromInverter = plannerInverterRef.current;
+          const fromStorage = plannerStorageRef.current;
           setPanelId(panels.some((item) => item.id === fromPlanner) ? fromPlanner : panels[0]?.id ?? '');
-          setInverterId(invs[0]?.id ?? '');
-          setStorageId('bat-none');
+          setInverterId(invs.some((item) => item.id === fromInverter) ? fromInverter : invs[0]?.id ?? '');
+          setStorageId(bats.some((item) => item.id === fromStorage) ? fromStorage : 'bat-none');
           setRoofTypeId('roof-cserep');
         }
       })

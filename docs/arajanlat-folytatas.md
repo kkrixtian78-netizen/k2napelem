@@ -11,7 +11,7 @@ A cím a helyi szerveren megy a Google Geocodingra, utána a Solar API `building
 - `GOOGLE_MAPS_SERVER_KEY` — a K2 tervezo szerver kulcsa, Geocoding és Solar korláttal
 - `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` — a Térképolvasó kulcs, csak Maps JavaScript, és a webhelyek között ott a `http://127.0.0.1:4321/*`
 
-Kulcs nélkül a Mintaház gomb egy kétfelületes tetőt mutat. A felület a Google tetőkerete, a sarkai húzhatók. Ha keret nincs, az **Új felület** a műholdkép sarkaira kattintva rajzol. A panel a katalógus napelem sora, a gyártói milliméteres mérettel. Az **Álló** a rövid oldalt teszi a párkányra, a **Fekvő** a hosszút. A **Panelek a felületre** csak a kijelölt tetőre rak. Egy panelre kattintva az a darab lekerül. Az ajánlat a darabszámot, a paneltípust és a címet kapja. A tető típusát az ajánlaton kell kiválasztani.
+Kulcs nélkül a Mintaház gomb egy kétfelületes tetőt mutat. A felület a Google tetőkerete, a sarkai húzhatók. Ha keret nincs, az **Új felület** a műholdkép sarkaira kattintva rajzol. A panel a katalógus napelem sora, a gyártói milliméteres mérettel. Az **Álló** a rövid oldalt teszi a párkányra, a **Fekvő** a hosszút. A **Panelek a felületre** csak a kijelölt tetőre rak. Egy panelre kattintva az a darab lekerül. Az ajánlat a darabszámot, a paneltípust, az invertert, a tárolót és a címet kapja. A tető típusát az ajánlaton kell kiválasztani. A villanyóra, a csatlakozási pont, az inverter és a tároló helye a térképre kattintva kerül fel, és húzható. A DC és az AC kábel külön nyomvonal, a hossza méterben látszik.
 
 ## Hol van a munka
 

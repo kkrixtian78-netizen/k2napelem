@@ -1,5 +1,5 @@
 ---
-import { plannerModules } from '../../lib/tervezo/modules';
+import { plannerInverters, plannerModules, plannerStorages } from '../../lib/tervezo/modules';
 
 interface Props {
   browserKey: string;
@@ -7,6 +7,8 @@ interface Props {
 
 const { browserKey } = Astro.props;
 const modules = plannerModules();
+const inverters = plannerInverters();
+const storages = plannerStorages();
 const start = { lat: 47.6472, lng: 19.1478 };
 ---
 
@@ -98,6 +100,34 @@ const start = { lat: 47.6472, lng: 19.1478 };
           Felület törlése
         </button>
       </div>
+      <label class="grid gap-1.5 text-sm font-medium">
+        Inverter a katalógusból
+        <select data-inverter class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal">
+          {inverters.map((item) => (
+            <option value={item.id}>{item.name}</option>
+          ))}
+        </select>
+      </label>
+      <label class="grid gap-1.5 text-sm font-medium">
+        Energiatároló a katalógusból
+        <select data-storage class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal">
+          <option value="">Nincs</option>
+          {storages.map((item) => (
+            <option value={item.id}>{item.name}</option>
+          ))}
+        </select>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="meter">Villanyóra</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="connection">Csatlakozás</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="inverter">Inverter helye</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="storage">Tároló helye</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable="dc">DC kábel</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable="ac">AC kábel</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable-close hidden>Nyomvonal lezárása</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable-undo>Utolsó nyomvonal törlése</button>
+      </div>
+      <div class="grid gap-1 text-sm text-[var(--color-ink-soft)]" data-gear></div>
       <p class="text-sm text-[var(--color-ink-soft)]" data-status>
         Tölts be egy házat. A színes felületek közül válassz, a sarkokat húzhatod, aztán a katalóguspanel rákerül a valódi méretével.
       </p>
@@ -132,7 +162,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
 </div>
 
 <script>
-  import { centroid, fillFacet, polygonAreaM2 } from '../../lib/tervezo/layout';
+  import { centroid, fillFacet, pathLengthM, polygonAreaM2 } from '../../lib/tervezo/layout';
   import { facingLabel, roofFactor } from '../../lib/tervezo/model';
 
   const root = document.querySelector('[data-tervezo]');
@@ -150,6 +180,10 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const surfaceList = root.querySelector('[data-surfaces]');
   const closeButton = root.querySelector('[data-close]');
   const drawButton = root.querySelector('[data-draw]');
+  const inverterSelect = root.querySelector('[data-inverter]');
+  const storageSelect = root.querySelector('[data-storage]');
+  const gearList = root.querySelector('[data-gear]');
+  const cableClose = root.querySelector('[data-cable-close]');
   const modules = JSON.parse(root.dataset.modules || '[]');
   const start = { lat: Number(root.dataset.startLat), lng: Number(root.dataset.startLng) };
   const browserKey = root.dataset.browserKey || '';
@@ -163,9 +197,20 @@ const start = { lat: 47.6472, lng: 19.1478 };
   let nextId = 1;
   let portrait = true;
   let mode = 'look';
+  let cableKind = 'dc';
   let draft = [];
   let draftLine = null;
+  let cableDraft = [];
+  let cableDraftLine = null;
+  let cables = [];
   let syncing = false;
+  const gear = { meter: null, connection: null, inverter: null, storage: null };
+  const places = {
+    meter: { title: 'Villanyóra', color: '#1d4e89', label: 'Ó' },
+    connection: { title: 'Csatlakozás', color: '#2f6f4e', label: 'C' },
+    inverter: { title: 'Inverter', color: '#c9841d', label: 'I' },
+    storage: { title: 'Tároló', color: '#6b3f69', label: 'T' },
+  };
 
   function setStatus(text) {
     status.textContent = text;
@@ -279,6 +324,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       });
       const item = { on: true, polygon };
       polygon.addListener('click', (event) => {
+        if (mode === 'draw' || mode === 'cable' || places[mode]) return;
         if (event.stop) event.stop();
         item.on = !item.on;
         paintCell(item);
@@ -329,6 +375,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
     params.set('tema', 'napelem');
     params.set('panelek', String(count));
     params.set('panel', module.id);
+    if (inverterSelect.value) params.set('inverter', inverterSelect.value);
+    if (storageSelect.value) params.set('tarolo', storageSelect.value);
     if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
     quoteLink.href = `/arajanlat?${params.toString()}`;
     quoteLink.hidden = false;
@@ -345,13 +393,100 @@ const start = { lat: 47.6472, lng: 19.1478 };
     surfaces = [];
     selectedId = 0;
     draft = [];
-    if (draftLine) {
-      draftLine.setMap(null);
-      draftLine = null;
-    }
+    if (draftLine) draftLine.setPath([]);
     mode = 'look';
     closeButton.hidden = true;
+    cableClose.hidden = true;
     drawButton.hidden = false;
+    clearGear();
+    paintTools();
+  }
+
+  function selectedName(select) {
+    const option = select.selectedOptions[0];
+    return option ? option.textContent.trim() : '';
+  }
+
+  function renderGear() {
+    const lines = [
+      `Villanyóra: ${gear.meter ? 'a térképen' : 'nincs kijelölve'}`,
+      `Csatlakozás: ${gear.connection ? 'a térképen' : 'nincs kijelölve'}`,
+      `Inverter: ${selectedName(inverterSelect)}${gear.inverter ? ', a térképen' : ''}`,
+      `Tároló: ${storageSelect.value ? selectedName(storageSelect) : 'nincs'}${gear.storage ? ', a térképen' : ''}`,
+    ];
+    let dc = 0;
+    let ac = 0;
+    cables.forEach((cable, index) => {
+      const length = pathLengthM(cable.path);
+      if (cable.kind === 'dc') dc += length;
+      else ac += length;
+      lines.push(`${index + 1}. ${cable.kind === 'dc' ? 'DC' : 'AC'} kábel ${length.toLocaleString('hu-HU')} m`);
+    });
+    if (cables.length) {
+      lines.push(`Összesen DC ${(Math.round(dc * 10) / 10).toLocaleString('hu-HU')} m, AC ${(Math.round(ac * 10) / 10).toLocaleString('hu-HU')} m`);
+    }
+    gearList.replaceChildren();
+    for (const text of lines) {
+      const row = document.createElement('p');
+      row.textContent = text;
+      gearList.append(row);
+    }
+  }
+
+  function clearGear() {
+    for (const key of Object.keys(gear)) {
+      if (gear[key]) gear[key].setMap(null);
+      gear[key] = null;
+    }
+    for (const cable of cables) cable.line.setMap(null);
+    cables = [];
+    cableDraft = [];
+    if (cableDraftLine) cableDraftLine.setPath([]);
+    renderGear();
+  }
+
+  function paintTools() {
+    for (const button of root.querySelectorAll('[data-place], [data-cable]')) {
+      const on = button.dataset.place ? button.dataset.place === mode : mode === 'cable' && button.dataset.cable === cableKind;
+      button.classList.toggle('bg-[var(--color-sun)]', on);
+      button.classList.toggle('text-white', on);
+    }
+  }
+
+  function stopSketch() {
+    draft = [];
+    if (draftLine) draftLine.setPath([]);
+    cableDraft = [];
+    if (cableDraftLine) cableDraftLine.setPath([]);
+    closeButton.hidden = true;
+    cableClose.hidden = true;
+    drawButton.hidden = false;
+  }
+
+  function placeGear(kind, point) {
+    const spec = places[kind];
+    if (gear[kind]) {
+      gear[kind].setPosition(point);
+      renderGear();
+      return;
+    }
+    gear[kind] = new window.google.maps.Marker({
+      map,
+      position: point,
+      draggable: true,
+      title: spec.title,
+      label: { text: spec.label, color: '#ffffff', fontWeight: '700' },
+      zIndex: 6,
+      icon: {
+        path: window.google.maps.SymbolPath.CIRCLE,
+        scale: 14,
+        fillColor: spec.color,
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2,
+      },
+    });
+    renderGear();
   }
 
   function addSurface(outline, pitch, azimuth, facing) {
@@ -367,6 +502,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     };
     nextId += 1;
     surface.shape.addListener('click', (event) => {
+      if (mode === 'draw' || mode === 'cable' || places[mode]) return;
       if (event.stop) event.stop();
       selectSurface(surface.id);
     });
@@ -538,9 +674,9 @@ const start = { lat: 47.6472, lng: 19.1478 };
 
   drawButton.addEventListener('click', () => {
     if (!map) return;
+    stopSketch();
     mode = 'draw';
-    draft = [];
-    if (draftLine) draftLine.setPath([]);
+    paintTools();
     for (const surface of surfaces) clearHandles(surface);
     closeButton.hidden = false;
     drawButton.hidden = true;
@@ -560,11 +696,85 @@ const start = { lat: 47.6472, lng: 19.1478 };
     mode = 'look';
     closeButton.hidden = true;
     drawButton.hidden = false;
+    paintTools();
     selectSurface(surface.id);
     const middle = centroid(surface.outline);
     map.panTo(middle);
     setStatus('A felület megvan. Állítsd a dőlést, ha kell, aztán rakd tele.');
   });
+
+  for (const button of root.querySelectorAll('[data-place]')) {
+    button.addEventListener('click', () => {
+      if (!map) return;
+      const kind = button.dataset.place;
+      if (kind === 'storage' && !storageSelect.value) {
+        setStatus('A tároló helyéhez előbb válassz energiatárolót.');
+        return;
+      }
+      stopSketch();
+      mode = kind;
+      paintTools();
+      setStatus(`Kattints a térképre: oda kerül a ${places[kind].title.toLowerCase()}. Utána húzhatod.`);
+    });
+  }
+
+  for (const button of root.querySelectorAll('[data-cable]')) {
+    button.addEventListener('click', () => {
+      if (!map) return;
+      stopSketch();
+      cableKind = button.dataset.cable;
+      mode = 'cable';
+      cableClose.hidden = false;
+      paintTools();
+      setStatus(cableKind === 'dc' ? 'Kattints végig a DC kábel útján, aztán zárd le a nyomvonalat.' : 'Kattints végig az AC kábel útján, aztán zárd le a nyomvonalat.');
+    });
+  }
+
+  cableClose.addEventListener('click', () => {
+    if (cableDraft.length < 2) {
+      setStatus('A kábelhez legalább két pont kell.');
+      return;
+    }
+    const path = cableDraft.map((point) => ({ lat: point.lat, lng: point.lng }));
+    const line = new window.google.maps.Polyline({
+      map,
+      path,
+      strokeColor: cableKind === 'dc' ? '#9a3412' : '#1e3a8a',
+      strokeWeight: 4,
+      zIndex: 4,
+    });
+    cables.push({ kind: cableKind, path, line });
+    cableDraft = [];
+    if (cableDraftLine) cableDraftLine.setPath([]);
+    mode = 'look';
+    cableClose.hidden = true;
+    paintTools();
+    renderGear();
+    setStatus('A nyomvonal megvan. Újabb kábelhez kattints a DC vagy az AC gombra.');
+  });
+
+  root.querySelector('[data-cable-undo]').addEventListener('click', () => {
+    const cable = cables.pop();
+    if (!cable) return;
+    cable.line.setMap(null);
+    renderGear();
+  });
+
+  inverterSelect.addEventListener('change', () => {
+    renderGear();
+    refreshTotals();
+  });
+
+  storageSelect.addEventListener('change', () => {
+    if (!storageSelect.value && gear.storage) {
+      gear.storage.setMap(null);
+      gear.storage = null;
+    }
+    renderGear();
+    refreshTotals();
+  });
+
+  renderGear();
 
   if (!browserKey) {
     mapSlot.textContent = 'A műholdképhez a helyi .env fájlba kell a PUBLIC_GOOGLE_MAPS_BROWSER_KEY.';
@@ -584,11 +794,28 @@ const start = { lat: 47.6472, lng: 19.1478 };
       });
       marker = new maps.Marker({ map, position: start });
       draftLine = new maps.Polyline({ map, strokeColor: '#c9841d', strokeWeight: 3, path: [] });
+      cableDraftLine = new maps.Polyline({ map, strokeColor: '#9a3412', strokeWeight: 4, path: [], zIndex: 4 });
       map.addListener('click', (event) => {
-        if (mode !== 'draw') return;
-        draft.push({ lat: event.latLng.lat(), lng: event.latLng.lng() });
-        draftLine.setPath(draft);
-        setStatus(`${draft.length} sarok. Legalább 3 után zárd le a felületet.`);
+        const point = { lat: event.latLng.lat(), lng: event.latLng.lng() };
+        if (mode === 'draw') {
+          draft.push(point);
+          draftLine.setPath(draft);
+          setStatus(`${draft.length} sarok. Legalább 3 után zárd le a felületet.`);
+          return;
+        }
+        if (mode === 'cable') {
+          cableDraft.push(point);
+          cableDraftLine.setOptions({ strokeColor: cableKind === 'dc' ? '#9a3412' : '#1e3a8a' });
+          cableDraftLine.setPath(cableDraft);
+          setStatus(`${cableDraft.length} pont. Zárd le a nyomvonalat.`);
+          return;
+        }
+        if (!places[mode]) return;
+        placeGear(mode, point);
+        const title = places[mode].title;
+        mode = 'look';
+        paintTools();
+        setStatus(`${title} a térképen van. Húzással igazíthatod.`);
       });
       if (currentPlan) mountPlan(currentPlan);
     };
