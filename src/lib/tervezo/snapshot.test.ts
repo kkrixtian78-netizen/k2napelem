@@ -39,6 +39,23 @@ test('saved strings stay separate from the older one-cable-per-roof field', () =
   assert.deepEqual(plan?.dcStrings?.[1], second);
 });
 
+test('several inverters and storages stay in the saved plan', () => {
+  const plan = readPlan({
+    surfaces: [{ facing: 'dél', pitch: 35, azimuth: 180, outline, panels: [], kwp: 1 }],
+    inverterId: 'a',
+    inverters: [
+      { catalogId: 'a', lat: 47.5, lng: 19.05 },
+      { catalogId: 'a', lat: 47.51, lng: 19.06 },
+    ],
+    storages: [{ catalogId: 'b', lat: 47.52, lng: 19.04 }],
+    dcInverterIndex: [1],
+    dcStrings: [[{ lat: 47.5, lng: 19.05 }, { lat: 47.51, lng: 19.06 }]],
+  });
+  assert.equal(plan?.inverters?.length, 2);
+  assert.equal(plan?.storages?.[0]?.catalogId, 'b');
+  assert.deepEqual(plan?.dcInverterIndex, [1]);
+});
+
 test('an older plan still restores each roof cable as a string', () => {
   const route = [
     { lat: 47.5, lng: 19.05 },

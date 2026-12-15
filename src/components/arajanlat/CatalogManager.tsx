@@ -333,6 +333,43 @@ export default function CatalogManager({ topic }: { topic: TopicId }) {
               </span>
             </label>
           )}
+          {form.category === 'panel' && (
+            <>
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">Teljesítmény (W)</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="w-full rounded-md border border-line bg-white px-3 py-2"
+                  value={form.watts ?? ''}
+                  onChange={(e) => setForm({ ...form, watts: Number(e.target.value) || undefined })}
+                />
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">Hossz (mm)</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="w-full rounded-md border border-line bg-white px-3 py-2"
+                  value={form.lengthMm ?? ''}
+                  onChange={(e) => setForm({ ...form, lengthMm: Number(e.target.value) || undefined })}
+                />
+              </label>
+              <label className="text-sm">
+                <span className="mb-1 block font-medium">Szélesség (mm)</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="w-full rounded-md border border-line bg-white px-3 py-2"
+                  value={form.widthMm ?? ''}
+                  onChange={(e) => setForm({ ...form, widthMm: Number(e.target.value) || undefined })}
+                />
+                <span className="mt-1 block text-xs text-ink-soft">
+                  A tervező csak akkor rakja a tetőre, ha megvan a watt és a két milliméter.
+                </span>
+              </label>
+            </>
+          )}
           <label className="flex items-center gap-2 text-sm sm:col-span-1">
             <input
               type="checkbox"

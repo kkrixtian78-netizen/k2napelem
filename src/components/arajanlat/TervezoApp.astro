@@ -1,4 +1,5 @@
 ---
+import { listCatalog } from '../../lib/arajanlat/store';
 import { plannerInverters, plannerModules, plannerStorages } from '../../lib/tervezo/modules';
 
 interface Props {
@@ -6,9 +7,10 @@ interface Props {
 }
 
 const { browserKey } = Astro.props;
-const modules = plannerModules();
-const inverters = plannerInverters();
-const storages = plannerStorages();
+const catalog = listCatalog();
+const modules = plannerModules(catalog);
+const inverters = plannerInverters(catalog);
+const storages = plannerStorages(catalog);
 const start = { lat: 47.6472, lng: 19.1478 };
 ---
 
@@ -50,6 +52,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
           Mintaház
         </button>
       </div>
+      <p class="text-sm text-[var(--color-ink-soft)]">A térkép jelölője húzható. Ha a cím nem a jó házra esik, húzd a jelölőt a tetőre: a tető onnan töltődik.</p>
     </form>
 
     <div class="grid gap-4 rounded-2xl border border-[var(--color-line)] bg-white/80 p-5">
@@ -108,6 +111,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
           ))}
         </select>
       </label>
+      <div class="grid gap-1 text-sm" data-inverter-units></div>
       <label class="grid gap-1.5 text-sm font-medium">
         Energiatároló a katalógusból
         <select data-storage class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2.5 font-normal">
@@ -117,11 +121,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
           ))}
         </select>
       </label>
+      <div class="grid gap-1 text-sm" data-storage-units></div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="meter">Villanyóra</button>
         <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="connection">Csatlakozás</button>
-        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="inverter">Inverter helye</button>
-        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="storage">Tároló helye</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="inverter">Inverter hozzáadása</button>
+        <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-place="storage">Tároló hozzáadása</button>
         <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable="dc">Új sztring</button>
         <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-string-delete>Sztring törlése</button>
         <button type="button" class="rounded-md border border-[var(--color-line)] bg-white px-3 py-2 text-sm font-semibold" data-cable="ac">AC kábel</button>
@@ -211,7 +216,11 @@ const start = { lat: 47.6472, lng: 19.1478 };
   let selectedStringId = 0;
   let nextStringId = 1;
   const routes = { ac: null };
-  const gear = { meter: null, connection: null, inverter: null, storage: null };
+  const gear = { meter: null, connection: null };
+  const inverterUnits = [];
+  const storageUnits = [];
+  let nextUnitId = 1;
+  let pinMoved = false;
   const places = {
     meter: {
       title: 'Villanyóra',
@@ -351,6 +360,10 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const module = currentModule();
     surface.cells = [];
     if (!module) return;
+    if (!module.sized) {
+      setStatus('Ehhez a panelhez a katalógusban kell teljesítmény, hossz és szélesség, utána rakható a tetőre.');
+      return;
+    }
     const laid = fillFacet({
       outline: surface.outline,
       azimuthDeg: surface.azimuth,
@@ -406,8 +419,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
       moduleName: module ? module.name : '',
       portrait,
       setbackM: Number(setbackInput.value) || 0,
-      inverterId: inverterSelect.value || '',
-      storageId: storageSelect.value || '',
+      inverterId: inverterUnits[0]?.catalogId || inverterSelect.value || '',
+      storageId: storageUnits[0]?.catalogId || '',
       panelCount,
       kwp: Math.round((panelCount * watts) / 100) / 10,
       center: currentPlan.center ? { lat: Number(currentPlan.center.lat), lng: Number(currentPlan.center.lng) } : null,
@@ -415,11 +428,14 @@ const start = { lat: 47.6472, lng: 19.1478 };
       gear: {
         meter: markerPoint(gear.meter),
         connection: markerPoint(gear.connection),
-        inverter: markerPoint(gear.inverter),
-        storage: markerPoint(gear.storage),
+        inverter: pointOf(firstInverter()),
+        storage: pointOf(storageUnits.find((unit) => unit.marker)),
       },
       ac: routes.ac ? pathPoints(routes.ac.center) : null,
       dcStrings: dcStrings.map((item) => pathPoints(item.route.center)),
+      dcInverterIndex: dcStrings.map((item) => inverterUnits.findIndex((unit) => unit.id === item.inverterUnitId)),
+      inverters: inverterUnits.map(placedRecord).filter(Boolean),
+      storages: storageUnits.map(placedRecord).filter(Boolean),
     };
     const roofs = {
       lat: snapshot.center ? snapshot.center.lat : null,
@@ -499,14 +515,38 @@ const start = { lat: 47.6472, lng: 19.1478 };
       map.panTo(position);
       map.setZoom(20);
     }
-    for (const key of ['meter', 'connection', 'inverter', 'storage']) {
+    for (const key of ['meter', 'connection']) {
       const point = snapshot.gear?.[key];
       if (point && Number.isFinite(point.lat) && Number.isFinite(point.lng)) placeGear(key, point);
+    }
+    const savedInverters = Array.isArray(snapshot.inverters) && snapshot.inverters.length
+      ? snapshot.inverters
+      : snapshot.gear?.inverter
+        ? [{ catalogId: snapshot.inverterId, lat: snapshot.gear.inverter.lat, lng: snapshot.gear.inverter.lng }]
+        : [];
+    for (const item of savedInverters) {
+      if (Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))) {
+        addPlacedUnit('inverter', { lat: Number(item.lat), lng: Number(item.lng) }, item.catalogId);
+      }
+    }
+    const savedStorages = Array.isArray(snapshot.storages) && snapshot.storages.length
+      ? snapshot.storages
+      : snapshot.gear?.storage
+        ? [{ catalogId: snapshot.storageId, lat: snapshot.gear.storage.lat, lng: snapshot.gear.storage.lng }]
+        : [];
+    for (const item of savedStorages) {
+      if (item.catalogId && Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng))) {
+        addPlacedUnit('storage', { lat: Number(item.lat), lng: Number(item.lng) }, item.catalogId);
+      }
     }
     const savedStrings = Array.isArray(snapshot.dcStrings) && snapshot.dcStrings.length
       ? snapshot.dcStrings
       : snapshot.surfaces.map((item) => item.dc).filter((route) => Array.isArray(route) && route.length >= 2);
-    for (const route of savedStrings) addDcString(route, 'move');
+    savedStrings.forEach((route, index) => {
+      const unitIndex = Array.isArray(snapshot.dcInverterIndex) ? Number(snapshot.dcInverterIndex[index]) : 0;
+      const unit = inverterUnits[unitIndex] || inverterUnits[0];
+      addDcString(route, 'move', unit?.id);
+    });
     if (Array.isArray(snapshot.ac) && snapshot.ac.length >= 2) {
       if (!routes.ac) routes.ac = createRoute('ac', snapshot.ac);
       else writePath(routes.ac.center, snapshot.ac);
@@ -532,8 +572,10 @@ const start = { lat: 47.6472, lng: 19.1478 };
     params.set('tema', 'napelem');
     params.set('panelek', String(count));
     params.set('panel', module.id);
-    if (inverterSelect.value) params.set('inverter', inverterSelect.value);
-    if (storageSelect.value) params.set('tarolo', storageSelect.value);
+    const chosenInverters = inverterUnits.map((unit) => unit.catalogId);
+    if (!chosenInverters.length && inverterSelect.value) chosenInverters.push(inverterSelect.value);
+    for (const id of chosenInverters) params.append('inverter', id);
+    for (const unit of storageUnits) params.append('tarolo', unit.catalogId);
     if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
     quoteLink.href = `/arajanlat?${params.toString()}`;
     quoteLink.hidden = false;
@@ -584,8 +626,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const lines = [
       `Villanyóra: ${gear.meter ? 'kWh kör a térképen' : 'nincs kijelölve'}`,
       `Csatlakozás: ${gear.connection ? 'kereszt a körben, a térképen' : 'nincs kijelölve'}`,
-      `Inverter: ${selectedName(inverterSelect)}${gear.inverter ? ', egyen/váltó jel a térképen' : ''}`,
-      `Tároló: ${storageSelect.value ? selectedName(storageSelect) : 'nincs'}${gear.storage ? ', telepjel a térképen' : ''}`,
+      `Inverter: ${inverterUnits.length ? inverterUnits.map((unit, index) => `${index + 1}. ${gearName('inverter', unit.catalogId)}`).join(' · ') : 'nincs a térképen'}`,
+      `Tároló: ${storageUnits.length ? storageUnits.map((unit, index) => `${index + 1}. ${gearName('storage', unit.catalogId)}`).join(' · ') : 'nincs'}`,
     ];
     let dcTotal = 0;
     dcStrings.forEach((item, index) => {
@@ -606,10 +648,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
     } else {
       lines.push('AC kábel: kell inverter, és csatlakozás vagy villanyóra.');
     }
-    const batteryStart = markerPoint(gear.storage);
-    const batteryEnd = markerPoint(gear.inverter);
-    if (batteryStart && batteryEnd && storageSelect.value) {
-      lines.push(`Akkukábel: ${metersText(installedCableM(pathLengthM([batteryStart, batteryEnd]), 0))}`);
+    for (const unit of storageUnits) {
+      const batteryStart = pointOf(unit);
+      const batteryEnd = nearestInverterPoint(batteryStart);
+      if (batteryStart && batteryEnd) {
+        lines.push(`${gearName('storage', unit.catalogId)} kábele: ${metersText(installedCableM(pathLengthM([batteryStart, batteryEnd]), 0))}`);
+      }
     }
     lines.push('A hossz a térképi út, plusz DC-nél 4 m, AC-nél 2 m függőleges, plusz 1 m bekötés, és erre jön 10% hajlítás. Minden sztring saját piros-fekete pár. A vége az inverteren marad.');
     gearList.replaceChildren();
@@ -619,6 +663,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
       gearList.append(row);
     }
     rememberPlan();
+    renderUnitList('inverter');
+    renderUnitList('storage');
   }
 
   function markerPoint(pin) {
@@ -626,6 +672,58 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const position = pin.getPosition();
     if (!position) return null;
     return { lat: position.lat(), lng: position.lng() };
+  }
+
+  function unitList(kind) {
+    return kind === 'storage' ? storageUnits : inverterUnits;
+  }
+
+  function gearName(kind, catalogId) {
+    const list = kind === 'storage' ? storages : inverters;
+    return list.find((item) => item.id === catalogId)?.name || 'eszköz';
+  }
+
+  function firstInverter() {
+    return inverterUnits.find((unit) => unit.marker) || null;
+  }
+
+  function inverterById(unitId) {
+    return inverterUnits.find((unit) => unit.id === unitId) || firstInverter();
+  }
+
+  function pointOf(unit) {
+    return unit?.marker ? markerPoint(unit.marker) : null;
+  }
+
+  function placedRecord(unit) {
+    const at = pointOf(unit);
+    if (!at) return null;
+    return { catalogId: unit.catalogId, lat: at.lat, lng: at.lng };
+  }
+
+  function nearestInverterPoint(origin) {
+    const placed = inverterUnits.map((unit) => pointOf(unit)).filter(Boolean);
+    if (!origin || !placed.length) return placed[0] || null;
+    return placed.reduce((best, point) => (pathLengthM([origin, point]) < pathLengthM([origin, best]) ? point : best));
+  }
+
+  function renderUnitList(kind) {
+    const box = root.querySelector(kind === 'storage' ? '[data-storage-units]' : '[data-inverter-units]');
+    if (!box) return;
+    box.replaceChildren();
+    unitList(kind).forEach((unit, index) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2';
+      const name = document.createElement('span');
+      name.textContent = `${index + 1}. ${gearName(kind, unit.catalogId)}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-sm font-semibold text-[var(--color-sun-deep)]';
+      button.textContent = 'Törlés';
+      button.addEventListener('click', () => removeUnit(kind, unit.id));
+      row.append(name, button);
+      box.append(row);
+    });
   }
 
   function pathPoints(polyline) {
@@ -670,7 +768,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       if (updatingRoute) return;
       route.custom = true;
       if (route.kind === 'dc') {
-        const end = markerPoint(gear.inverter);
+        const end = pointOf(inverterById(route.inverterUnitId));
         const points = pathPoints(route.center);
         const endMoved = points.length >= 2 && !samePoint(points[points.length - 1], end);
         if (end && points.length >= 1 && (points.length < 2 || endMoved)) {
@@ -756,12 +854,13 @@ const start = { lat: 47.6472, lng: 19.1478 };
     selectedStringId = 0;
   }
 
-  function addDcString(points, attach) {
+  function addDcString(points, attach, unitId) {
     if (!map || dcStrings.length >= 12) {
       if (dcStrings.length >= 12) setStatus('Legfeljebb 12 sztringet lehet felrakni.');
       return null;
     }
-    const end = markerPoint(gear.inverter);
+    const unit = inverterById(unitId);
+    const end = pointOf(unit);
     const path = anchorPathEnd(points, end, attach === 'move' ? 'move' : 'append');
     if (!path) return null;
     const route = createRoute('dc', path);
@@ -822,19 +921,24 @@ const start = { lat: 47.6472, lng: 19.1478 };
       if (event.stop) event.stop();
       selectString(id);
     });
+    item.inverterUnitId = unit ? unit.id : 0;
+    route.inverterUnitId = item.inverterUnitId;
     dcStrings.push(item);
     syncVisual(route);
     selectString(id);
     return item;
   }
 
-  function followDcEnds() {
-    const end = markerPoint(gear.inverter);
-    if (!end) return;
+  function followDcEnds(onlyId) {
     for (const item of dcStrings) {
+      const bound = inverterUnits.some((unit) => unit.id === item.inverterUnitId) ? item.inverterUnitId : firstInverter()?.id;
+      if (onlyId && bound !== onlyId) continue;
+      const end = pointOf(inverterUnits.find((unit) => unit.id === bound));
+      if (!end) continue;
       const current = pathPoints(item.route.center);
       const next = anchorPathEnd(current, end, 'move');
       if (!next) continue;
+      item.route.inverterUnitId = bound || 0;
       writePath(item.route.center, next);
       syncVisual(item.route);
     }
@@ -859,7 +963,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       return;
     }
     followDcEnds();
-    const inverter = markerPoint(gear.inverter);
+    const inverter = pointOf(firstInverter());
     const acEnd = markerPoint(gear.connection) || markerPoint(gear.meter);
     if (inverter && acEnd) ensureStored(routes, 'ac', 'ac', inverter, acEnd);
     else dropRoute('ac');
@@ -871,10 +975,34 @@ const start = { lat: 47.6472, lng: 19.1478 };
       if (gear[key]) gear[key].setMap(null);
       gear[key] = null;
     }
+    for (const unit of [...inverterUnits, ...storageUnits]) {
+      if (unit.marker) unit.marker.setMap(null);
+    }
+    inverterUnits.length = 0;
+    storageUnits.length = 0;
     dropAllDc();
     dropRoute('ac');
     cableDraft = [];
     if (cableDraftLine) cableDraftLine.setPath([]);
+    renderGear();
+  }
+
+  function removeUnit(kind, id) {
+    const list = unitList(kind);
+    const index = list.findIndex((unit) => unit.id === id);
+    if (index < 0) return;
+    const [unit] = list.splice(index, 1);
+    if (unit.marker) unit.marker.setMap(null);
+    if (kind === 'inverter') {
+      const fallback = firstInverter()?.id || 0;
+      for (const item of dcStrings) {
+        if (item.inverterUnitId === id) {
+          item.inverterUnitId = fallback;
+          item.route.inverterUnitId = fallback;
+        }
+      }
+      followDcEnds();
+    }
     renderGear();
   }
 
@@ -919,21 +1047,58 @@ const start = { lat: 47.6472, lng: 19.1478 };
       zIndex: 6,
       icon: gearIcon(spec.svg),
     });
-    gear[kind].addListener('drag', () => {
-      if (kind === 'inverter') followDcEnds();
-    });
     gear[kind].addListener('click', (event) => {
-      if (kind === 'inverter') {
-        if (event.stop) event.stop();
-        finishDcString();
-        return;
-      }
       if (mode !== 'cable' || cableKind !== 'dc' || !cableDraft.length) return;
+      if (event.stop) event.stop();
       const at = markerPoint(gear[kind]);
       if (at) extendDcDraft(at, false);
     });
     gear[kind].addListener('dragend', () => refreshRoutes());
     refreshRoutes();
+  }
+
+  function addPlacedUnit(kind, point, catalogId) {
+    const select = kind === 'storage' ? storageSelect : inverterSelect;
+    const chosen = catalogId || select.value;
+    if (!chosen) {
+      setStatus(kind === 'storage' ? 'Válassz energiatárolót a listából, aztán kattints a térképre.' : 'Válassz invertert a listából, aztán kattints a térképre.');
+      return null;
+    }
+    const list = unitList(kind);
+    if (list.length >= 8) {
+      setStatus(kind === 'storage' ? 'Legfeljebb 8 tárolót lehet felrakni.' : 'Legfeljebb 8 invertert lehet felrakni.');
+      return null;
+    }
+    const unit = { id: nextUnitId, kind, catalogId: chosen, marker: null };
+    nextUnitId += 1;
+    list.push(unit);
+    const spec = places[kind];
+    unit.marker = new window.google.maps.Marker({
+      map,
+      position: point,
+      draggable: true,
+      title: `${list.length}. ${spec.title}: ${gearName(kind, chosen)}`,
+      zIndex: 6,
+      icon: gearIcon(spec.svg),
+    });
+    unit.marker.addListener('drag', () => {
+      if (kind === 'inverter') followDcEnds(unit.id);
+    });
+    unit.marker.addListener('dragend', () => refreshRoutes());
+    unit.marker.addListener('click', (event) => {
+      if (kind === 'inverter') {
+        if (event.stop) event.stop();
+        finishDcString(unit.id);
+        return;
+      }
+      if (mode !== 'cable' || cableKind !== 'dc' || !cableDraft.length) return;
+      if (event.stop) event.stop();
+      const at = markerPoint(unit.marker);
+      if (at) extendDcDraft(at, false);
+    });
+    renderGear();
+    refreshRoutes();
+    return unit;
   }
 
   function addSurface(outline, pitch, azimuth, facing) {
@@ -1028,7 +1193,16 @@ const start = { lat: 47.6472, lng: 19.1478 };
     const address = String(data.get('address') || '').trim();
     const lat = Number(data.get('lat'));
     const lng = Number(data.get('lng'));
+    if (pinMoved && Number.isFinite(lat) && Number.isFinite(lng)) {
+      loadHouse({ lat, lng, address });
+      return;
+    }
+    pinMoved = false;
     loadHouse(address ? { address } : { lat, lng });
+  });
+
+  form.querySelector('[name="address"]').addEventListener('input', () => {
+    pinMoved = false;
   });
 
   root.querySelector('[data-sample]').addEventListener('click', () => {
@@ -1176,7 +1350,9 @@ const start = { lat: 47.6472, lng: 19.1478 };
       stopSketch();
       mode = kind;
       paintTools();
-      setStatus(`Kattints a térképre: oda kerül a ${places[kind].title.toLowerCase()}. Utána húzhatod.`);
+      setStatus(kind === 'inverter' || kind === 'storage'
+        ? `Kattints a térképre: oda kerül a kiválasztott ${places[kind].title.toLowerCase()}. Újabbhoz megint a gomb, aztán a térkép.`
+        : `Kattints a térképre: oda kerül a ${places[kind].title.toLowerCase()}. Utána húzhatod.`);
     });
   }
 
@@ -1185,8 +1361,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
       if (!map) return;
       stopSketch();
       cableKind = button.dataset.cable;
-      if (cableKind === 'dc' && !markerPoint(gear.inverter)) {
-        setStatus('Előbb tedd le az invertert. A sztring az inverterre kattintva ér véget.');
+      if (cableKind === 'dc' && !firstInverter()) {
+        setStatus('Előbb tegyél le egy invertert. A sztring arra kattintva ér véget.');
         return;
       }
       if (cableKind === 'dc' && !surfaces.some((surface) => surface.cells.length)) {
@@ -1217,21 +1393,26 @@ const start = { lat: 47.6472, lng: 19.1478 };
       : `${cableDraft.length} pont. Az inverterre kattintva ér véget a sztring.`);
   }
 
-  function finishDcString() {
+  function finishDcString(unitId) {
     if (mode !== 'cable' || cableKind !== 'dc') return;
+    const unit = inverterById(unitId);
+    if (!unit) {
+      setStatus('Előbb tegyél le egy invertert. A sztring arra kattintva ér véget.');
+      return;
+    }
     if (!cableDraft.length) {
       setStatus('Kattints egy panelre. A sztring onnan indul.');
       return;
     }
     const points = cableDraft.map((point) => ({ lat: point.lat, lng: point.lng }));
-    if (!addDcString(points, 'append')) return;
+    if (!addDcString(points, 'append', unit.id)) return;
     cableDraft = [];
     if (cableDraftLine) cableDraftLine.setPath([]);
     mode = 'look';
     cableClose.hidden = true;
     paintTools();
     renderGear();
-    setStatus('A sztring a paneltől az inverterig megvan. A töréspontok húzhatók, a vége az invertert követi. Újabb sztring: Új sztring, majd egy másik panel.');
+    setStatus('A sztring a paneltől erre az inverterre ér. A töréspontok húzhatók, a vége ezt az invertert követi. Újabb sztring: Új sztring, majd egy másik panel.');
   }
 
   cableClose.addEventListener('click', () => {
@@ -1268,15 +1449,15 @@ const start = { lat: 47.6472, lng: 19.1478 };
   });
 
   root.querySelector('[data-cable-undo]').addEventListener('click', () => {
-    const end = markerPoint(gear.inverter);
     const chosen = dcStrings.filter((item) => !selectedStringId || item.id === selectedStringId);
-    if (!end || !chosen.length) {
+    if (!chosen.length || !firstInverter()) {
       setStatus('Az egyeneshez kell egy sztring és az inverter.');
       return;
     }
     for (const item of chosen) {
+      const end = pointOf(inverterById(item.inverterUnitId));
       const current = pathPoints(item.route.center);
-      if (!current.length) continue;
+      if (!end || !current.length) continue;
       writePath(item.route.center, [current[0], { lat: end.lat, lng: end.lng }]);
       syncVisual(item.route);
     }
@@ -1290,10 +1471,6 @@ const start = { lat: 47.6472, lng: 19.1478 };
   });
 
   storageSelect.addEventListener('change', () => {
-    if (!storageSelect.value && gear.storage) {
-      gear.storage.setMap(null);
-      gear.storage = null;
-    }
     renderGear();
     refreshTotals();
   });
@@ -1318,7 +1495,35 @@ const start = { lat: 47.6472, lng: 19.1478 };
         tilt: 0,
         gestureHandling: 'greedy',
       });
-      marker = new maps.Marker({ map, position: start });
+      marker = new maps.Marker({
+        map,
+        position: start,
+        draggable: true,
+        title: 'A ház helye. Húzd a jó tetőre.',
+        zIndex: 8,
+      });
+      marker.addListener('drag', () => {
+        const point = markerPoint(marker);
+        if (!point) return;
+        latInput.value = String(Math.round(point.lat * 100000) / 100000);
+        lngInput.value = String(Math.round(point.lng * 100000) / 100000);
+      });
+      marker.addListener('click', (event) => {
+        if (mode !== 'cable' || cableKind !== 'dc' || !cableDraft.length) return;
+        if (event.stop) event.stop();
+        const at = markerPoint(marker);
+        if (at) extendDcDraft(at, false);
+      });
+      marker.addListener('dragend', () => {
+        const point = markerPoint(marker);
+        if (!point) return;
+        const current = currentPlan?.center;
+        if (current && Math.abs(current.lat - point.lat) < 1e-6 && Math.abs(current.lng - point.lng) < 1e-6) return;
+        pinMoved = true;
+        const address = String(form.querySelector('[name="address"]').value || '').trim();
+        setStatus('A jelölő új helyéről töltöm a tetőt. A rajzolt felületek ezzel cserélődnek.');
+        loadHouse({ lat: point.lat, lng: point.lng, address });
+      });
       draftLine = new maps.Polyline({ map, strokeColor: '#c9841d', strokeWeight: 3, path: [] });
       cableDraftLine = new maps.Polyline({ map, strokeColor: '#e10600', strokeWeight: 4, path: [], clickable: false, zIndex: 4 });
       map.addListener('click', (event) => {
@@ -1341,6 +1546,14 @@ const start = { lat: 47.6472, lng: 19.1478 };
           cableDraft.push(point);
           paintCableDraft();
           setStatus(`${cableDraft.length} pont. Zárd le a nyomvonalat, utána a töréspont húzható.`);
+          return;
+        }
+        if (mode === 'inverter' || mode === 'storage') {
+          if (!addPlacedUnit(mode, point)) return;
+          const title = places[mode].title;
+          mode = 'look';
+          paintTools();
+          setStatus(`${title} a térképen van. Újabbhoz kattints a hozzáadás gombra, aztán a térképre. Húzással igazíthatod.`);
           return;
         }
         if (!places[mode]) return;

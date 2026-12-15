@@ -123,7 +123,11 @@ export type SolarSelection = {
   panelId: string;
   panelCount: number;
   inverterId: string;
+  /** Minden lerakott inverter, ismétléssel, ha ugyanabból több van. */
+  inverterIds?: string[];
   storageId: string | null;
+  /** Minden lerakott energiatároló. */
+  storageIds?: string[];
   roofTypeId: string;
   /** Opcionális főanyagok (optimalizáló, visszwatt, stb.) */
   extraItemIds?: string[];

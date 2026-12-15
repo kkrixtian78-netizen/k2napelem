@@ -8,6 +8,8 @@ function collect(plan: PlanSnapshot): PlanPoint[] {
     if (surface.dc) points.push(...surface.dc);
   }
   for (const route of plan.dcStrings || []) points.push(...route);
+  for (const unit of plan.inverters || []) points.push(unit);
+  for (const unit of plan.storages || []) points.push(unit);
   for (const point of Object.values(plan.gear)) {
     if (point) points.push(point);
   }
@@ -51,9 +53,17 @@ export default function PlanPage({ plan, number }: { plan: PlanSnapshot; number:
   const marks = [
     ['meter', 'kWh'],
     ['connection', '+'],
-    ['inverter', 'inv'],
-    ['storage', 'akku'],
   ] as const;
+  const inverters = plan.inverters?.length
+    ? plan.inverters
+    : plan.gear.inverter
+      ? [plan.gear.inverter]
+      : [];
+  const storages = plan.storages?.length
+    ? plan.storages
+    : plan.gear.storage
+      ? [plan.gear.storage]
+      : [];
 
   return (
     <section className="plan-sheet mt-8 rounded-xl border border-line bg-white p-4 print:mt-0 print:rounded-none print:border-0 print:p-0">
@@ -115,6 +125,28 @@ export default function PlanPage({ plan, number }: { plan: PlanSnapshot; number:
         {plan.ac && plan.ac.length >= 2 ? (
           <polyline points={line(plan.ac.map(xy))} fill="none" stroke="#222222" strokeWidth="2.4" />
         ) : null}
+        {inverters.map((unit, index) => {
+          const [x, y] = xy(unit);
+          return (
+            <g key={`inv-${index}`}>
+              <circle cx={x} cy={y} r="11" fill="#ffffff" stroke="#111111" strokeWidth="1.4" />
+              <text x={x} y={y + 4} textAnchor="middle" fontSize="9" fontWeight="700" fill="#111111">
+                {inverters.length > 1 ? String(index + 1) : 'inv'}
+              </text>
+            </g>
+          );
+        })}
+        {storages.map((unit, index) => {
+          const [x, y] = xy(unit);
+          return (
+            <g key={`bat-${index}`}>
+              <circle cx={x} cy={y} r="11" fill="#ffffff" stroke="#111111" strokeWidth="1.4" />
+              <text x={x} y={y + 4} textAnchor="middle" fontSize="9" fontWeight="700" fill="#111111">
+                {storages.length > 1 ? `a${index + 1}` : 'akku'}
+              </text>
+            </g>
+          );
+        })}
         {marks.map(([key, label]) => {
           const point = plan.gear[key];
           if (!point) return null;

@@ -31,6 +31,10 @@ export type PlanSnapshot = {
   ac: PlanPoint[] | null;
   /** Minden sztring saját DC útja. Az első pont az indulás, az utolsó az inverter. */
   dcStrings?: PlanPoint[][];
+  /** A dcStrings azonos sorszámú sztringje melyik inverterhez kötődik. */
+  dcInverterIndex?: number[];
+  inverters?: Array<PlanPoint & { catalogId: string }>;
+  storages?: Array<PlanPoint & { catalogId: string }>;
 };
 
 function point(value: unknown): PlanPoint | null {
@@ -110,7 +114,32 @@ export function readPlan(value: unknown): PlanSnapshot | null {
     },
     ac: path(raw.ac, 2, 40),
     dcStrings,
+    dcInverterIndex: indexList(raw.dcInverterIndex, dcStrings.length),
+    inverters: gearUnits(raw.inverters),
+    storages: gearUnits(raw.storages),
   };
+}
+
+function gearUnits(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const units: Array<PlanPoint & { catalogId: string }> = [];
+  for (const item of value.slice(0, 8)) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { catalogId?: unknown };
+    const at = point(row);
+    const catalogId = String(row.catalogId || '').slice(0, 80);
+    if (!at || !catalogId) continue;
+    units.push({ catalogId, lat: at.lat, lng: at.lng });
+  }
+  return units;
+}
+
+function indexList(value: unknown, length: number) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, length).map((item) => {
+    const index = Number(item);
+    return Number.isInteger(index) && index >= 0 && index < 8 ? index : -1;
+  });
 }
 
 function readDcStrings(raw: Partial<PlanSnapshot>, surfaces: PlanSurface[]) {

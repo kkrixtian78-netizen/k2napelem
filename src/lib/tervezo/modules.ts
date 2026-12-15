@@ -1,4 +1,6 @@
 import { SOLAR_MATERIAL_CATALOG } from '../arajanlat/solar-catalog';
+import { panelWattsFromName } from '../arajanlat/solar-yield';
+import type { CatalogItem } from '../arajanlat/types';
 
 export type PlannerModule = {
   id: string;
@@ -7,6 +9,7 @@ export type PlannerModule = {
   watts: number;
   lengthM: number;
   widthM: number;
+  sized: boolean;
 };
 
 export type PlannerGearItem = {
@@ -14,29 +17,47 @@ export type PlannerGearItem = {
   name: string;
 };
 
-function gearItems(category: 'inverter' | 'tarolo'): PlannerGearItem[] {
-  return SOLAR_MATERIAL_CATALOG.filter((item) => item.category === category && item.active && item.selectable !== false && item.id !== 'bat-none').map((item) => ({
+function solarItems(catalog: CatalogItem[] | undefined, category: CatalogItem['category']) {
+  const source = catalog?.length ? catalog : SOLAR_MATERIAL_CATALOG;
+  return source.filter(
+    (item) =>
+      item.category === category &&
+      item.active &&
+      item.selectable !== false &&
+      item.id !== 'bat-none' &&
+      (item.topic === 'napelem' || item.topic === 'all'),
+  );
+}
+
+function gearItems(catalog: CatalogItem[] | undefined, category: 'inverter' | 'tarolo'): PlannerGearItem[] {
+  return solarItems(catalog, category).map((item) => ({
     id: item.id,
     name: item.name,
   }));
 }
 
-export function plannerInverters() {
-  return gearItems('inverter');
+export function plannerInverters(catalog?: CatalogItem[]) {
+  return gearItems(catalog, 'inverter');
 }
 
-export function plannerStorages() {
-  return gearItems('tarolo');
+export function plannerStorages(catalog?: CatalogItem[]) {
+  return gearItems(catalog, 'tarolo');
 }
 
-/** A katalógus napelem sorai, amelyekhez van gyártói méret. */
-export function plannerModules(): PlannerModule[] {
-  return SOLAR_MATERIAL_CATALOG.filter((item) => item.category === 'panel' && item.active && item.selectable !== false && item.watts && item.lengthMm && item.widthMm).map((item) => ({
-    id: item.id,
-    name: item.name,
-    label: `${item.watts} W · ${item.lengthMm}×${item.widthMm} mm · ${item.name.split(' ')[0]}`,
-    watts: item.watts as number,
-    lengthM: (item.lengthMm as number) / 1000,
-    widthM: (item.widthMm as number) / 1000,
-  }));
+/** A katalógus napelem sorai. A saját tétel is bekerül; méret nélkül nem rakható a tetőre. */
+export function plannerModules(catalog?: CatalogItem[]): PlannerModule[] {
+  return solarItems(catalog, 'panel').map((item) => {
+    const watts = item.watts || panelWattsFromName(item.name) || 0;
+    const sized = Boolean(item.lengthMm && item.widthMm && watts);
+    const size = sized ? `${item.lengthMm}×${item.widthMm} mm` : 'méret kell a katalógusban';
+    return {
+      id: item.id,
+      name: item.name,
+      label: `${watts || '–'} W · ${size} · ${item.name.split(' ')[0]}`,
+      watts,
+      lengthM: sized ? (item.lengthMm as number) / 1000 : 0,
+      widthM: sized ? (item.widthMm as number) / 1000 : 0,
+      sized,
+    };
+  });
 }
