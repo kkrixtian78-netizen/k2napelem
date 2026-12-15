@@ -151,9 +151,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
     </div>
     <div class="grid gap-2" data-surfaces></div>
     <p class="text-sm text-[var(--color-ink-soft)]" data-note></p>
-    <a class="inline-flex w-fit rounded-md bg-[var(--color-sky-deep)] px-4 py-2.5 text-sm font-semibold text-white no-underline" data-quote hidden href="/arajanlat">
+    <a class="inline-flex w-fit rounded-md bg-[var(--color-sky-deep)] px-4 py-2.5 text-sm font-semibold text-white no-underline" data-quote hidden href="/arajanlat" target="_blank" rel="noopener">
       Ezzel a panelszámmal új ajánlat
     </a>
+    <p class="text-sm text-[var(--color-ink-soft)]" data-quote-note hidden>
+      Az ajánlat új lapon nyílik, ez a tervező megmarad. Véglegesítéskor a terv az ajánlat külön PDF-oldala.
+    </p>
   </section>
 </div>
 
@@ -169,6 +172,9 @@ const start = { lat: 47.6472, lng: 19.1478 };
   const lngInput = root.querySelector('[data-lng]');
   const mapSlot = root.querySelector('[data-map]');
   const quoteLink = root.querySelector('[data-quote]');
+  const quoteNote = root.querySelector('[data-quote-note]');
+  let holdMemory = false;
+  let memoryTimer = 0;
   const moduleSelect = root.querySelector('[data-module]');
   const setbackInput = root.querySelector('[data-setback]');
   const pitchInput = root.querySelector('[data-pitch]');
@@ -304,14 +310,38 @@ const start = { lat: 47.6472, lng: 19.1478 };
     renderList();
   }
 
+  function addCell(surface, corners, on) {
+    const lat = corners.reduce((sum, point) => sum + point.lat, 0) / corners.length;
+    const lng = corners.reduce((sum, point) => sum + point.lng, 0) / corners.length;
+    const polygon = new window.google.maps.Polygon({
+      map,
+      paths: corners,
+      fillColor: '#16324f',
+      fillOpacity: on ? 0.9 : 0,
+      strokeColor: '#ffffff',
+      strokeWeight: on ? 1 : 0,
+      clickable: true,
+      zIndex: 3,
+    });
+    const item = { on, polygon, lat, lng };
+    polygon.addListener('click', (event) => {
+      if (mode === 'draw' || mode === 'cable' || places[mode]) return;
+      if (event.stop) event.stop();
+      item.on = !item.on;
+      paintCell(item);
+      renderList();
+      refreshTotals();
+      refreshRoutes();
+    });
+    surface.cells.push(item);
+  }
+
   function fillSurface(surface) {
     if (!map) return;
     for (const cell of surface.cells) cell.polygon.setMap(null);
     const module = currentModule();
-    if (!module) {
-      surface.cells = [];
-      return;
-    }
+    surface.cells = [];
+    if (!module) return;
     const laid = fillFacet({
       outline: surface.outline,
       azimuthDeg: surface.azimuth,
@@ -321,29 +351,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       portrait,
       setbackM: Number(setbackInput.value) || 0,
     });
-    surface.cells = laid.map((cell) => {
-      const polygon = new window.google.maps.Polygon({
-        map,
-        paths: cell.corners,
-        fillColor: '#16324f',
-        fillOpacity: 0.9,
-        strokeColor: '#ffffff',
-        strokeWeight: 1,
-        clickable: true,
-        zIndex: 3,
-      });
-      const item = { on: true, polygon, lat: cell.lat, lng: cell.lng };
-      polygon.addListener('click', (event) => {
-        if (mode === 'draw' || mode === 'cable' || places[mode]) return;
-        if (event.stop) event.stop();
-        item.on = !item.on;
-        paintCell(item);
-        renderList();
-        refreshTotals();
-        refreshRoutes();
-      });
-      return item;
-    });
+    for (const cell of laid) addCell(surface, cell.corners, true);
     refreshRoutes();
   }
 
@@ -365,29 +373,154 @@ const start = { lat: 47.6472, lng: 19.1478 };
     });
   }
 
-  function roofSnapshot(watts) {
-    const rows = [];
-    for (const surface of surfaces) {
-      const on = activeCells(surface).length;
-      if (!on || !watts) continue;
-      rows.push({ azimuth: surface.azimuth, pitch: surface.pitch, kwp: (on * watts) / 1000 });
-    }
-    const lat = Number(currentPlan?.center?.lat);
-    const lng = Number(currentPlan?.center?.lng);
-    if (!rows.length || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    return { lat, lng, surfaces: rows };
-  }
-
-  function paintQuote(count, module) {
-    const snapshot = module ? roofSnapshot(module.watts) : null;
+  function writePlan() {
+    if (holdMemory || !currentPlan || !surfaces.length) return;
+    const module = currentModule();
+    const watts = module ? module.watts : 0;
+    let panelCount = 0;
+    const planSurfaces = surfaces.map((surface) => {
+      const panels = surface.cells.filter((cell) => cell.on).map((cell) => pathPoints(cell.polygon));
+      panelCount += panels.length;
+      const route = dcRoutes[surface.id];
+      return {
+        facing: surface.facing,
+        pitch: surface.pitch,
+        azimuth: surface.azimuth,
+        outline: surface.outline.map((point) => ({ lat: point.lat, lng: point.lng })),
+        panels,
+        dc: route ? pathPoints(route.center) : null,
+        kwp: (panels.length * watts) / 1000,
+      };
+    });
+    const snapshot = {
+      address: currentPlan.address || String(form.querySelector('[name="address"]').value || ''),
+      moduleId: module ? module.id : '',
+      moduleName: module ? module.name : '',
+      portrait,
+      setbackM: Number(setbackInput.value) || 0,
+      inverterId: inverterSelect.value || '',
+      storageId: storageSelect.value || '',
+      panelCount,
+      kwp: Math.round((panelCount * watts) / 100) / 10,
+      center: currentPlan.center ? { lat: Number(currentPlan.center.lat), lng: Number(currentPlan.center.lng) } : null,
+      surfaces: planSurfaces,
+      gear: {
+        meter: markerPoint(gear.meter),
+        connection: markerPoint(gear.connection),
+        inverter: markerPoint(gear.inverter),
+        storage: markerPoint(gear.storage),
+      },
+      ac: routes.ac ? pathPoints(routes.ac.center) : null,
+    };
+    const roofs = {
+      lat: snapshot.center ? snapshot.center.lat : null,
+      lng: snapshot.center ? snapshot.center.lng : null,
+      surfaces: planSurfaces.filter((surface) => surface.kwp > 0).map((surface) => ({
+        azimuth: surface.azimuth,
+        pitch: surface.pitch,
+        kwp: surface.kwp,
+      })),
+    };
     try {
-      if (snapshot) sessionStorage.setItem('k2-quote-roofs', JSON.stringify(snapshot));
-      else sessionStorage.removeItem('k2-quote-roofs');
+      localStorage.setItem('k2-planner-plan', JSON.stringify(snapshot));
+      if (roofs.surfaces.length && Number.isFinite(roofs.lat) && Number.isFinite(roofs.lng)) {
+        localStorage.setItem('k2-quote-roofs', JSON.stringify(roofs));
+      }
     } catch {
       /* a böngésző nem engedi a tárolót */
     }
+  }
+
+  function rememberPlan() {
+    if (holdMemory) return;
+    window.clearTimeout(memoryTimer);
+    memoryTimer = window.setTimeout(writePlan, 200);
+  }
+
+  function readStoredPlan() {
+    try {
+      const raw = localStorage.getItem('k2-planner-plan');
+      if (!raw) return null;
+      const plan = JSON.parse(raw);
+      if (!plan || !Array.isArray(plan.surfaces) || !plan.surfaces.length) return null;
+      return plan;
+    } catch {
+      return null;
+    }
+  }
+
+  function chooseOption(select, value) {
+    if (!value) return;
+    if ([...select.options].some((option) => option.value === value)) select.value = value;
+  }
+
+  function restoreSnapshot(snapshot) {
+    if (!map || !snapshot?.surfaces?.length) return;
+    holdMemory = true;
+    clearPlan();
+    currentPlan = {
+      source: 'google',
+      address: snapshot.address || '',
+      center: snapshot.center || null,
+    };
+    result.hidden = false;
+    chooseOption(moduleSelect, snapshot.moduleId);
+    chooseOption(inverterSelect, snapshot.inverterId);
+    chooseOption(storageSelect, snapshot.storageId);
+    if (Number.isFinite(Number(snapshot.setbackM))) setbackInput.value = String(snapshot.setbackM);
+    setPortrait(snapshot.portrait !== false);
+    const built = [];
+    for (const item of snapshot.surfaces) {
+      if (!item.outline || item.outline.length < 3) {
+        built.push(null);
+        continue;
+      }
+      const surface = addSurface(item.outline, item.pitch, item.azimuth, item.facing);
+      for (const corners of item.panels || []) {
+        if (Array.isArray(corners) && corners.length >= 3) addCell(surface, corners, true);
+      }
+      built.push(surface);
+    }
+    if (snapshot.address) form.querySelector('[name="address"]').value = snapshot.address;
+    if (snapshot.center && marker) {
+      const position = { lat: Number(snapshot.center.lat), lng: Number(snapshot.center.lng) };
+      latInput.value = String(position.lat);
+      lngInput.value = String(position.lng);
+      marker.setPosition(position);
+      map.panTo(position);
+      map.setZoom(20);
+    }
+    for (const key of ['meter', 'connection', 'inverter', 'storage']) {
+      const point = snapshot.gear?.[key];
+      if (point && Number.isFinite(point.lat) && Number.isFinite(point.lng)) placeGear(key, point);
+    }
+    snapshot.surfaces.forEach((item, index) => {
+      const surface = built[index];
+      if (!surface || !Array.isArray(item.dc) || item.dc.length < 2) return;
+      if (!dcRoutes[surface.id]) dcRoutes[surface.id] = createRoute('dc', item.dc);
+      else writePath(dcRoutes[surface.id].center, item.dc);
+      dcRoutes[surface.id].custom = true;
+      syncVisual(dcRoutes[surface.id]);
+    });
+    if (Array.isArray(snapshot.ac) && snapshot.ac.length >= 2) {
+      if (!routes.ac) routes.ac = createRoute('ac', snapshot.ac);
+      else writePath(routes.ac.center, snapshot.ac);
+      routes.ac.custom = true;
+      syncVisual(routes.ac);
+    }
+    if (surfaces[0]) selectSurface(surfaces[0].id);
+    else renderList();
+    refreshTotals();
+    renderGear();
+    holdMemory = false;
+    writePlan();
+    setStatus('A mentett terv megvan. Itt módosítható, az ajánlat a másik lapon marad.');
+  }
+
+  function paintQuote(count, module) {
     if (!count || !currentPlan || !module) {
       quoteLink.hidden = true;
+      quoteNote.hidden = true;
       return;
     }
     const params = new URLSearchParams();
@@ -399,6 +532,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     if (currentPlan.source !== 'minta' && currentPlan.address) params.set('cim', currentPlan.address);
     quoteLink.href = `/arajanlat?${params.toString()}`;
     quoteLink.hidden = false;
+    quoteNote.hidden = false;
   }
 
   function refreshTotals() {
@@ -409,6 +543,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
     root.querySelector('[data-panels]').textContent = String(count);
     root.querySelector('[data-kwp]').textContent = String(Math.round((count * watts) / 100) / 10);
     paintQuote(count, module);
+    rememberPlan();
   }
 
   function destroySurface(surface) {
@@ -483,6 +618,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       row.textContent = text;
       gearList.append(row);
     }
+    rememberPlan();
   }
 
   function markerPoint(pin) {
@@ -970,6 +1106,8 @@ const start = { lat: 47.6472, lng: 19.1478 };
     refreshTotals();
   });
 
+  quoteLink.addEventListener('click', () => writePlan());
+
   renderGear();
 
   if (!browserKey) {
@@ -1017,6 +1155,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
         setStatus(`${title} a térképen van. Húzással igazíthatod.`);
       });
       if (currentPlan) mountPlan(currentPlan);
+      else restoreSnapshot(readStoredPlan());
     };
     document.head.append(script);
   }

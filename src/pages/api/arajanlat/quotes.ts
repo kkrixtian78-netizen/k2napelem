@@ -11,6 +11,7 @@ import {
   saveQuote,
 } from '../../../lib/arajanlat/store';
 import { roundTripTravelKm } from '../../../lib/arajanlat/travel';
+import { readPlan } from '../../../lib/tervezo/snapshot';
 
 export const GET: APIRoute = async ({ url }) => {
   const id = url.searchParams.get('id');
@@ -43,6 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
   const lines = built.lines;
   const totals = withTotals(lines);
 
+  const status = body.status === 'final' ? 'final' : 'draft';
   const annualKwh = Number(body.annualKwh);
   const yieldSource = body.yieldSource === 'pvgis' || body.yieldSource === 'becsles' ? body.yieldSource : undefined;
   const yieldBasis = body.yieldBasis === 'tetok' || body.yieldBasis === 'cim' ? body.yieldBasis : undefined;
@@ -54,7 +56,7 @@ export const POST: APIRoute = async ({ request }) => {
     customerAddress,
     customerPhone: body.customerPhone || '',
     customerEmail: body.customerEmail || '',
-    status: body.status === 'final' ? 'final' : 'draft',
+    status,
     selection,
     lines,
     totalBuy: totals.totalBuy,
@@ -62,6 +64,7 @@ export const POST: APIRoute = async ({ request }) => {
     annualKwh: keepYield ? Math.round(annualKwh) : undefined,
     yieldSource: keepYield ? yieldSource : undefined,
     yieldBasis: keepYield ? yieldBasis : undefined,
+    plan: status === 'final' ? readPlan(body.plan) ?? undefined : undefined,
   });
 
   return Response.json({ quote });

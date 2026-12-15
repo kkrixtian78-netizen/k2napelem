@@ -70,6 +70,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   const plannerInverterRef = useRef('');
   const plannerStorageRef = useRef('');
   const roofsRef = useRef<{ lat: number; lng: number; surfaces: Array<{ azimuth: number; pitch: number; kwp: number }> } | null>(null);
+  const [roofRevision, setRoofRevision] = useState(0);
   const [quoteYield, setQuoteYield] = useState<{
     annualKwh: number;
     yieldSource: 'pvgis' | 'becsles';
@@ -105,10 +106,10 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
       const count = Math.min(200, Math.max(1, Math.round(panels)));
       setPanelCount(count);
       setOptimizerQty(count);
-      setPlannerNote('A panelszám a tervezőből jött. Az éves termelést ez az ajánlat számolja a PVGIS-ből. A tető típusát még válaszd ki.');
+      setPlannerNote('A panelszám a tervezőből jött, a tervező a másik lapon megmaradt. Az éves termelést ez az ajánlat számolja. Véglegesítéskor a terv külön PDF-oldal. A tető típusát még válaszd ki.');
     }
     try {
-      const stored = sessionStorage.getItem('k2-quote-roofs');
+      const stored = localStorage.getItem('k2-quote-roofs');
       if (stored) roofsRef.current = JSON.parse(stored);
     } catch {
       roofsRef.current = null;
@@ -122,6 +123,20 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     if (topicParam === 'napelem' || topicParam === 'villany' || topicParam === 'futes') {
       setTopic(topicParam);
     }
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'k2-quote-roofs' || !event.newValue) return;
+      try {
+        roofsRef.current = JSON.parse(event.newValue);
+        setRoofRevision((value) => value + 1);
+      } catch {
+        roofsRef.current = null;
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {
@@ -250,6 +265,18 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     customerAddress,
   ]);
 
+  function storedPlan() {
+    try {
+      const raw = localStorage.getItem('k2-planner-plan');
+      if (!raw) return undefined;
+      const plan = JSON.parse(raw);
+      if (!plan || !Array.isArray(plan.surfaces) || !plan.surfaces.length) return undefined;
+      return plan;
+    } catch {
+      return undefined;
+    }
+  }
+
   function plannerAnnual(): {
     annualKwh?: number;
     yieldSource?: 'pvgis' | 'becsles';
@@ -307,7 +334,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [topic, panelId, panelCount, customerAddress, catalog]);
+  }, [topic, panelId, panelCount, customerAddress, catalog, roofRevision]);
 
   async function onSave(e: FormEvent, status: 'draft' | 'final') {
     e.preventDefault();
@@ -332,6 +359,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           status,
           lines: preview?.lines,
           ...plannerAnnual(),
+          ...(status === 'final' ? { plan: storedPlan() } : {}),
         }),
       });
       const data = await res.json();

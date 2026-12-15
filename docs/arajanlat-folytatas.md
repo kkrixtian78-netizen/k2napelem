@@ -71,6 +71,8 @@ Az **Ajánlat küldése** gomb csak a helyi programban nyit Thunderbirdöt mell�
 
 ## Napelemes termelésbecslés
 
+A tervező új lapon nyitja az ajánlatot, és a saját lapján megmarad. A böngésző megjegyzi a tervet, így vissza lehet térni hozzá. Végleges ajánlatnál a terv külön oldal a nyomtatott PDF-ben.
+
 A tervező a panel darabszámát és a tetőfelületeket adja tovább. Az éves termelést az ajánlat számolja. Ha a tervezőből jön, minden panelos tetőfelület külön megy a PVGIS-be: a ház koordinátája, a felület dőlése és iránya, kristályos modul, 14% rendszerveszteség. Kelet és nyugat Budapest környékén a déli hozam kb. 78%-a, észak kb. 50%-a. A közeli fák és épületek árnyéka nincs benne. Tervező nélkül az ajánlat a címet használja, déli tájolással és 35° dőléssel. Ha a PVGIS nem válaszol, a görbe és 1 243 kWh/kWp (dél, 35°) marad becslésnek.
 
 Önálló, cím nélküli ajánlaton a két feltételezés a `src/lib/arajanlat/solar-yield.ts` fájlban van:

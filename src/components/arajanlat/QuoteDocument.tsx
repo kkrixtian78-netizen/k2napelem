@@ -1,5 +1,7 @@
 import { solarYieldFromLines } from '../../lib/arajanlat/solar-yield';
+import type { PlanSnapshot } from '../../lib/tervezo/snapshot';
 import { TOPIC_LABELS, type QuoteLine, type TopicId } from '../../lib/arajanlat/types';
+import PlanPage from './PlanPage';
 import { formatDate, formatHuf, grossFromNet, vatFromNet, vatPercentLabel } from './format';
 
 function formatKwp(kwp: number): string {
@@ -38,6 +40,8 @@ export type QuoteDocumentData = {
   yieldSource?: 'pvgis' | 'becsles';
   yieldBasis?: 'tetok' | 'cim';
   yieldPending?: boolean;
+  status?: 'draft' | 'final';
+  plan?: PlanSnapshot;
 };
 
 export default function QuoteDocument({
@@ -279,6 +283,7 @@ export default function QuoteDocument({
           </a>
         </p>
       </footer>
+      {quote.status === 'final' && quote.plan ? <PlanPage plan={quote.plan} number={quote.number} /> : null}
     </article>
   );
 }

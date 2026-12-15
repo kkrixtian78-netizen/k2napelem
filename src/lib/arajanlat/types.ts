@@ -1,3 +1,5 @@
+import type { PlanSnapshot } from '../tervezo/snapshot';
+
 /** Árajánlatkészítő — közös típusok */
 
 export type TopicId = 'napelem' | 'villany' | 'futes';
@@ -157,6 +159,8 @@ export type Quote = {
   yieldSource?: 'pvgis' | 'becsles';
   /** tetok: a tervező felületei. cim: a cím, dél, 35°. */
   yieldBasis?: 'tetok' | 'cim';
+  /** Végleges ajánlat külön PDF-oldala. */
+  plan?: PlanSnapshot;
 };
 
 export type PriceSyncInfo = {
