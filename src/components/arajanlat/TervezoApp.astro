@@ -328,6 +328,12 @@ const start = { lat: 47.6472, lng: 19.1478 };
     });
     const item = { on, polygon, lat, lng };
     polygon.addListener('click', (event) => {
+      if (mode === 'cable' && cableKind === 'dc') {
+        if (event.stop) event.stop();
+        if (!cableDraft.length) extendDcDraft({ lat: item.lat, lng: item.lng }, true);
+        else extendDcDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() }, false);
+        return;
+      }
       if (mode === 'draw' || mode === 'cable' || places[mode]) return;
       if (event.stop) event.stop();
       item.on = !item.on;
@@ -593,7 +599,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       lines.push(`DC+ összesen: ${metersText(Math.round(dcTotal * 10) / 10)}`);
       lines.push(`DC− összesen: ${metersText(Math.round(dcTotal * 10) / 10)}`);
     } else if (!dcStrings.length) {
-      lines.push('DC kábel: az Új sztring gombbal jelöld ki, honnan indul. A vége az invertert követi.');
+      lines.push('DC kábel: Új sztring, kattints egy panelre, onnan indul. A töréseknél kattints, az inverterre kattintva ér véget.');
     }
     if (routes.ac) {
       lines.push(`AC fehér: ${metersText(installedCableM(routes.ac.horizontal, CABLE_ALLOWANCE.verticalAcM))}`);
@@ -780,6 +786,15 @@ const start = { lat: 47.6472, lng: 19.1478 };
       },
     });
     route.startPin.addListener('click', () => {
+      if (mode === 'cable' && cableKind === 'dc') {
+        if (!cableDraft.length) {
+          setStatus('Kattints egy panelre. A sztring onnan indul, és az inverterre kattintva ér véget.');
+          return;
+        }
+        const at = markerPoint(route.startPin);
+        if (at) extendDcDraft(at, false);
+        return;
+      }
       if (mode === 'draw' || mode === 'cable' || places[mode]) return;
       selectString(id);
     });
@@ -794,6 +809,15 @@ const start = { lat: 47.6472, lng: 19.1478 };
     });
     route.startPin.addListener('dragend', () => renderGear());
     route.center.addListener('click', (event) => {
+      if (mode === 'cable' && cableKind === 'dc') {
+        if (event.stop) event.stop();
+        if (!cableDraft.length) {
+          setStatus('Kattints egy panelre. A sztring onnan indul, és az inverterre kattintva ér véget.');
+          return;
+        }
+        extendDcDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() }, false);
+        return;
+      }
       if (mode === 'draw' || mode === 'cable' || places[mode]) return;
       if (event.stop) event.stop();
       selectString(id);
@@ -898,6 +922,16 @@ const start = { lat: 47.6472, lng: 19.1478 };
     gear[kind].addListener('drag', () => {
       if (kind === 'inverter') followDcEnds();
     });
+    gear[kind].addListener('click', (event) => {
+      if (kind === 'inverter') {
+        if (event.stop) event.stop();
+        finishDcString();
+        return;
+      }
+      if (mode !== 'cable' || cableKind !== 'dc' || !cableDraft.length) return;
+      const at = markerPoint(gear[kind]);
+      if (at) extendDcDraft(at, false);
+    });
     gear[kind].addListener('dragend', () => refreshRoutes());
     refreshRoutes();
   }
@@ -915,6 +949,15 @@ const start = { lat: 47.6472, lng: 19.1478 };
     };
     nextId += 1;
     surface.shape.addListener('click', (event) => {
+      if (mode === 'cable' && cableKind === 'dc') {
+        if (event.stop) event.stop();
+        if (!cableDraft.length) {
+          setStatus('Kattints egy panelre. A sztring onnan indul, és az inverterre kattintva ér véget.');
+          return;
+        }
+        extendDcDraft({ lat: event.latLng.lat(), lng: event.latLng.lng() }, false);
+        return;
+      }
       if (mode === 'draw' || mode === 'cable' || places[mode]) return;
       if (event.stop) event.stop();
       selectSurface(surface.id);
@@ -1143,39 +1186,75 @@ const start = { lat: 47.6472, lng: 19.1478 };
       stopSketch();
       cableKind = button.dataset.cable;
       if (cableKind === 'dc' && !markerPoint(gear.inverter)) {
-        setStatus('Előbb tedd le az invertert. A sztring vége ahhoz kapcsolódik, és követi, ha arrébb húzod.');
+        setStatus('Előbb tedd le az invertert. A sztring az inverterre kattintva ér véget.');
+        return;
+      }
+      if (cableKind === 'dc' && !surfaces.some((surface) => surface.cells.length)) {
+        setStatus('Előbb rakj paneleket a tetőre. A sztring egy panelről indul.');
         return;
       }
       mode = 'cable';
-      cableClose.hidden = false;
+      cableClose.hidden = cableKind !== 'ac';
       paintTools();
-      setStatus(cableKind === 'dc' ? 'Az első kattintás a sztring indulása. Onnan kattints a törésekre, aztán zárd le. A vége az inverterre ugrik, és követi, ha áthúzod.' : 'Kattints végig az AC úton. Lezárás után fehér vonal lesz, a töréspontok húzhatók.');
+      setStatus(cableKind === 'dc' ? 'Kattints egy panelre. A sztring onnan indul. Utána bárhova kattinthatsz, az inverterre kattintva ér véget.' : 'Kattints végig az AC úton. Lezárás után fehér vonal lesz, a töréspontok húzhatók.');
     });
   }
 
-  cableClose.addEventListener('click', () => {
-    if (cableKind === 'dc' ? cableDraft.length < 1 : cableDraft.length < 2) {
-      setStatus(cableKind === 'dc' ? 'Kattints oda, ahonnan a sztring indul.' : 'A kábelhez legalább két pont kell.');
+  function paintCableDraft() {
+    if (!cableDraftLine) return;
+    cableDraftLine.setOptions({
+      strokeColor: cableKind === 'dc' ? '#e10600' : '#ffffff',
+      strokeWeight: cableKind === 'dc' ? 4 : 5,
+    });
+    cableDraftLine.setPath(cableDraft);
+  }
+
+  function extendDcDraft(point, fromPanel) {
+    cableDraft.push({ lat: point.lat, lng: point.lng });
+    paintCableDraft();
+    setStatus(fromPanel
+      ? 'A sztring ettől a paneltől indul. Kattints bárhova a töréseknél, aztán az inverterre: ott ér véget.'
+      : `${cableDraft.length} pont. Az inverterre kattintva ér véget a sztring.`);
+  }
+
+  function finishDcString() {
+    if (mode !== 'cable' || cableKind !== 'dc') return;
+    if (!cableDraft.length) {
+      setStatus('Kattints egy panelre. A sztring onnan indul.');
       return;
     }
     const points = cableDraft.map((point) => ({ lat: point.lat, lng: point.lng }));
-    if (cableKind === 'dc') {
-      if (!addDcString(points, 'append')) return;
-    } else {
-      if (!routes.ac) routes.ac = createRoute('ac', points);
-      else writePath(routes.ac.center, points);
-      routes.ac.custom = true;
-      syncVisual(routes.ac);
-    }
+    if (!addDcString(points, 'append')) return;
     cableDraft = [];
     if (cableDraftLine) cableDraftLine.setPath([]);
     mode = 'look';
     cableClose.hidden = true;
     paintTools();
     renderGear();
-    setStatus(cableKind === 'dc'
-      ? 'A sztring megvan. A számozott pont az indulás, a töréspontok húzhatók, a vége az inverteren marad. Újabb sztringhez kattints újra az Új sztringre.'
-      : 'A nyomvonal húzható: fogd meg a töréspontot, vagy a szakasz közepén új törést teszel.');
+    setStatus('A sztring a paneltől az inverterig megvan. A töréspontok húzhatók, a vége az invertert követi. Újabb sztring: Új sztring, majd egy másik panel.');
+  }
+
+  cableClose.addEventListener('click', () => {
+    if (cableKind === 'dc') {
+      setStatus('A sztring az inverterre kattintva ér véget.');
+      return;
+    }
+    if (cableDraft.length < 2) {
+      setStatus('A kábelhez legalább két pont kell.');
+      return;
+    }
+    const points = cableDraft.map((point) => ({ lat: point.lat, lng: point.lng }));
+    if (!routes.ac) routes.ac = createRoute('ac', points);
+    else writePath(routes.ac.center, points);
+    routes.ac.custom = true;
+    syncVisual(routes.ac);
+    cableDraft = [];
+    if (cableDraftLine) cableDraftLine.setPath([]);
+    mode = 'look';
+    cableClose.hidden = true;
+    paintTools();
+    renderGear();
+    setStatus('A nyomvonal húzható: fogd meg a töréspontot, vagy a szakasz közepén új törést teszel.');
   });
 
   root.querySelector('[data-string-delete]').addEventListener('click', () => {
@@ -1241,7 +1320,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
       });
       marker = new maps.Marker({ map, position: start });
       draftLine = new maps.Polyline({ map, strokeColor: '#c9841d', strokeWeight: 3, path: [] });
-      cableDraftLine = new maps.Polyline({ map, strokeColor: '#e10600', strokeWeight: 4, path: [], zIndex: 4 });
+      cableDraftLine = new maps.Polyline({ map, strokeColor: '#e10600', strokeWeight: 4, path: [], clickable: false, zIndex: 4 });
       map.addListener('click', (event) => {
         const point = { lat: event.latLng.lat(), lng: event.latLng.lng() };
         if (mode === 'draw') {
@@ -1251,17 +1330,17 @@ const start = { lat: 47.6472, lng: 19.1478 };
           return;
         }
         if (mode === 'cable') {
+          if (cableKind === 'dc') {
+            if (!cableDraft.length) {
+              setStatus('Kattints egy panelre. A sztring onnan indul, és az inverterre kattintva ér véget.');
+              return;
+            }
+            extendDcDraft(point, false);
+            return;
+          }
           cableDraft.push(point);
-          cableDraftLine.setOptions({
-            strokeColor: cableKind === 'dc' ? '#e10600' : '#ffffff',
-            strokeWeight: cableKind === 'dc' ? 4 : 5,
-          });
-          cableDraftLine.setPath(cableDraft);
-          setStatus(cableKind === 'dc'
-            ? (cableDraft.length === 1
-              ? 'Ez a sztring indulása. Kattints a törésekre, vagy zárd le: a vége az inverterre kerül.'
-              : `${cableDraft.length} pont. Zárd le, utána a töréspontok húzhatók, a vége az inverteren marad.`)
-            : `${cableDraft.length} pont. Zárd le a nyomvonalat, utána a töréspont húzható.`);
+          paintCableDraft();
+          setStatus(`${cableDraft.length} pont. Zárd le a nyomvonalat, utána a töréspont húzható.`);
           return;
         }
         if (!places[mode]) return;
