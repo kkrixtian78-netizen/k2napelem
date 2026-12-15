@@ -11,7 +11,8 @@ function json(body: unknown, status = 200) {
 }
 
 function serverKey() {
-  return (process.env.GOOGLE_MAPS_SERVER_KEY || '').trim();
+  const env = import.meta.env as ImportMetaEnv & { GOOGLE_MAPS_SERVER_KEY?: string };
+  return (env.GOOGLE_MAPS_SERVER_KEY || process.env.GOOGLE_MAPS_SERVER_KEY || '').trim();
 }
 
 async function geocode(address: string, key: string) {
