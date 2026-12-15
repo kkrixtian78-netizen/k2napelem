@@ -694,8 +694,9 @@ const start = { lat: 47.6472, lng: 19.1478 };
   }
 
   function gearName(kind, catalogId) {
-    const list = kind === 'storage' ? storages : inverters;
-    return list.find((item) => item.id === catalogId)?.name || 'eszköz';
+    const select = kind === 'storage' ? storageSelect : inverterSelect;
+    const option = [...select.options].find((item) => item.value === catalogId);
+    return option?.textContent.trim() || 'eszköz';
   }
 
   function firstInverter() {
@@ -1113,16 +1114,18 @@ const start = { lat: 47.6472, lng: 19.1478 };
     }
     const unit = { id: nextUnitId, kind, catalogId: chosen, marker: null };
     nextUnitId += 1;
-    list.push(unit);
     const spec = places[kind];
+    const name = gearName(kind, chosen);
     unit.marker = new window.google.maps.Marker({
       map,
       position: point,
       draggable: true,
-      title: `${list.length}. ${spec.title}: ${gearName(kind, chosen)}`,
-      zIndex: 6,
+      title: `${list.length + 1}. ${spec.title}: ${name}`,
+      zIndex: 30,
       icon: gearIcon(spec.svg),
     });
+    list.push(unit);
+    if (map) map.panTo(point);
     unit.marker.addListener('drag', () => {
       if (kind === 'inverter') followDcEnds(unit.id);
     });
@@ -1417,7 +1420,7 @@ const start = { lat: 47.6472, lng: 19.1478 };
           return;
         }
         const count = unitList(kind).length;
-        const point = { lat: origin.lat + count * 0.00005, lng: origin.lng + 0.00015 };
+        const point = { lat: origin.lat + 0.00008 + count * 0.00006, lng: origin.lng + 0.00022 };
         stopSketch();
         mode = 'look';
         paintTools();
