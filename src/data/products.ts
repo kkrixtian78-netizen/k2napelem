@@ -177,11 +177,10 @@ export const products: Product[] = [
     category: 'napelem',
     priceFrom: 23200,
     unit: 'db',
-    short: 'Fekete keretes 420 W panel — 35 db / raklap.',
-    description:
-      'CanadianSolar HiKu6 CS6R-420MS BF 420 W, fekete keret. Raklap: 35 db. Bruttó irányár kb. 29 500 Ft.',
+    short: 'Fekete keretes 420 W panel.',
+    description: 'CanadianSolar HiKu6 CS6R-420MS BF 420 W, fekete keret.',
     image: '/images/shop/pv/canadiansolar-420.webp',
-    highlights: ['420 W', 'Fekete keret', '35 db/raklap'],
+    highlights: ['420 W', 'Fekete keret'],
     module: true,
     palletQty: 35,
     datasheet: '/docs/adatlap/canadiansolar-hiku6-cs6r-420ms.pdf',
@@ -193,8 +192,8 @@ export const products: Product[] = [
     category: 'napelem',
     priceFrom: 24000,
     unit: 'db',
-    short: 'DHN-48Z16/DG(BW) — bruttó kb. 30 500 Ft-tól.',
-    description: 'DAH Solar 460 W N-type bifaciális panel. Bruttó irányár kb. 30 500 Ft.',
+    short: 'DHN-48Z16/DG(BW) bifaciális panel.',
+    description: 'DAH Solar 460 W N-type bifaciális panel.',
     image: '/images/shop/pv/dah-460.webp',
     highlights: ['460 W', 'N-type', 'Bifaciális'],
     module: true,
@@ -210,7 +209,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'N-type fekete keretes 515 W panel.',
     description:
-      'Astronergy CHSM54RN(DG)(BF)/F-BH 515 W N-type, fekete keret. Bruttó irányár kb. 34 900 Ft.',
+      'Astronergy CHSM54RN(DG)(BF)/F-BH 515 W N-type, fekete keret.',
     image: '/images/shop/pv/astronergy-515.webp',
     highlights: ['515 W', 'N-type', 'Fekete keret'],
     module: true,
@@ -226,7 +225,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'N-type fekete keretes bifaciális panel, 520 W.',
     description:
-      'Astronergy CHSM54RN(DG)(BF)/F-BH 520 W, N-type, fekete keret. Nettó 28 268 Ft + ÁFA.',
+      'Astronergy CHSM54RN(DG)(BF)/F-BH 520 W, N-type, fekete keret.',
     image: '/images/shop/pv/astronergy-520.webp',
     highlights: ['520 W', 'N-type', 'Fekete keret'],
     module: true,
@@ -242,7 +241,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'N-type fekete keretes bifaciális panel, 460 W.',
     description:
-      'Astronergy CHSM48RN(DG)(BF)/F-BH 460 W, N-type, fekete keret. Nettó 24 409 Ft + ÁFA.',
+      'Astronergy CHSM48RN(DG)(BF)/F-BH 460 W, N-type, fekete keret.',
     image: '/images/shop/pv/astronergy-460.webp',
     highlights: ['460 W', 'N-type', 'Fekete keret'],
     module: true,
@@ -258,7 +257,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'N-type ezüst keretes bifaciális panel, 620 W.',
     description:
-      'Astronergy CHSM66RN(DG)/F-BH 620 W bifaciális, N-type, ezüst keret. Nettó 31 417 Ft + ÁFA.',
+      'Astronergy CHSM66RN(DG)/F-BH 620 W bifaciális, N-type, ezüst keret.',
     image: '/images/shop/pv/astronergy-620.webp',
     highlights: ['620 W', 'N-type', 'Ezüst keret'],
     module: true,
@@ -590,9 +589,11 @@ export function formatNetVat(net: number, opts?: { from?: boolean }): string {
 /** Raklapos nettó ár: darabár mínusz 1000 Ft. */
 export const PALLET_DISCOUNT = 1000;
 
-export function formatPalletOffer(priceFrom: number, palletQty: number): string {
+export const PALLET_SHIPPING_NOTE = 'Akár szállítással is!';
+
+export function formatPalletPrice(priceFrom: number, palletQty: number): string {
   const palletPrice = priceFrom - PALLET_DISCOUNT;
-  return `Raklapos ár: ${palletQty} db/raklap = ${formatHuf(palletPrice)} + áfa. Akár szállítással is!`;
+  return `Raklapos ár (${palletQty} db/raklap): ${formatHuf(palletPrice)} + áfa/db.`;
 }
 
 export function formatProductPrice(priceFrom: number, priceTo?: number): string {

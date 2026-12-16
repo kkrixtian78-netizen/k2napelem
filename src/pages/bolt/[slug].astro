@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { MODULE_STOCK_NOTE, formatPalletOffer, formatProductPrice, productBySlug, products } from '../../data/products';
+import { MODULE_STOCK_NOTE, PALLET_SHIPPING_NOTE, formatPalletPrice, formatProductPrice, productBySlug, products } from '../../data/products';
 
 export function getStaticPaths() {
   return products.map((p) => ({ params: { slug: p.slug } }));
@@ -37,9 +37,10 @@ if (!product) {
         {formatProductPrice(product.priceFrom, product.priceTo)}
       </p>
       {product.palletQty != null && (
-        <p class="mt-3 text-base font-semibold leading-snug">
-          {formatPalletOffer(product.priceFrom, product.palletQty)}
-        </p>
+        <div class="mt-3 text-base font-semibold leading-snug">
+          <p>{formatPalletPrice(product.priceFrom, product.palletQty)}</p>
+          <p>{PALLET_SHIPPING_NOTE}</p>
+        </div>
       )}
       <p class="mt-4 text-[var(--color-ink-soft)]">{product.description}</p>
       {product.module && (
