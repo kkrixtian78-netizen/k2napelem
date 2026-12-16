@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatProductPrice, productBySlug, products } from '../../data/products';
+import { MODULE_STOCK_NOTE, formatProductPrice, productBySlug, products } from '../../data/products';
 
 export function getStaticPaths() {
   return products.map((p) => ({ params: { slug: p.slug } }));
@@ -37,6 +37,18 @@ if (!product) {
         {formatProductPrice(product.priceFrom, product.priceTo)}
       </p>
       <p class="mt-4 text-[var(--color-ink-soft)]">{product.description}</p>
+      {product.module && (
+        <p class="mt-3 text-sm font-semibold">{MODULE_STOCK_NOTE}</p>
+      )}
+      {product.datasheet && (
+        <a
+          href={product.datasheet}
+          download
+          class="mt-3 inline-flex text-sm font-semibold text-[var(--color-sky-deep)] underline underline-offset-2"
+        >
+          Adatlap (PDF)
+        </a>
+      )}
       <ul class="mt-6 space-y-2 text-sm text-[var(--color-ink-soft)]">
         {product.highlights.map((h) => <li>— {h}</li>)}
       </ul>

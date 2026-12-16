@@ -12,7 +12,13 @@ export type Product = {
   description: string;
   image: string;
   highlights: string[];
+  /** Napelem modul: a készlet megjegyzés ehhez tartozik. */
+  module?: boolean;
+  /** Gyártói adatlap a public/docs/adatlap alatt. */
+  datasheet?: string;
 };
+
+export const MODULE_STOCK_NOTE = 'A készlet változhat, érdeklődj!';
 
 export const products: Product[] = [
   {
@@ -174,6 +180,8 @@ export const products: Product[] = [
       'CanadianSolar HiKu6 CS6R-420MS BF 420 W, fekete keret. Raklap: 35 db. Bruttó irányár kb. 29 500 Ft.',
     image: '/images/shop/pv/canadiansolar-420.webp',
     highlights: ['420 W', 'Fekete keret', '35 db/raklap'],
+    module: true,
+    datasheet: '/docs/adatlap/canadiansolar-hiku6-cs6r-420ms.pdf',
   },
   {
     id: 'dah-460',
@@ -186,6 +194,8 @@ export const products: Product[] = [
     description: 'DAH Solar 460 W N-type bifaciális panel. Bruttó irányár kb. 30 500 Ft.',
     image: '/images/shop/pv/dah-460.webp',
     highlights: ['460 W', 'N-type', 'Bifaciális'],
+    module: true,
+    datasheet: '/docs/adatlap/dah-dhn-48z16-dg-bw.pdf',
   },
   {
     id: 'astronergy-515',
@@ -199,6 +209,53 @@ export const products: Product[] = [
       'Astronergy CHSM54RN(DG)(BF)/F-BH 515 W N-type, fekete keret. Bruttó irányár kb. 34 900 Ft.',
     image: '/images/shop/pv/astronergy-515.webp',
     highlights: ['515 W', 'N-type', 'Fekete keret'],
+    module: true,
+    datasheet: '/docs/adatlap/astronergy-chsm54rn-510-530.pdf',
+  },
+  {
+    id: 'astronergy-520',
+    slug: 'astronergy-chsm54rn-520w',
+    name: 'Astronergy CHSM54RN(DG)(BF)/F-BH 520W napelem N-type fekete keret',
+    category: 'napelem',
+    priceFrom: 28268,
+    unit: 'db',
+    short: 'N-type fekete keretes bifaciális panel, 520 W.',
+    description:
+      'Astronergy CHSM54RN(DG)(BF)/F-BH 520 W, N-type, fekete keret. Nettó 28 268 Ft + ÁFA.',
+    image: '/images/shop/pv/astronergy-520.webp',
+    highlights: ['520 W', 'N-type', 'Fekete keret'],
+    module: true,
+    datasheet: '/docs/adatlap/astronergy-chsm54rn-510-530.pdf',
+  },
+  {
+    id: 'astronergy-460',
+    slug: 'astronergy-chsm48rn-460w',
+    name: 'Astronergy CHSM48RN(DG)(BF)/F-BH 460W napelem N-type fekete keret',
+    category: 'napelem',
+    priceFrom: 24409,
+    unit: 'db',
+    short: 'N-type fekete keretes bifaciális panel, 460 W.',
+    description:
+      'Astronergy CHSM48RN(DG)(BF)/F-BH 460 W, N-type, fekete keret. Nettó 24 409 Ft + ÁFA.',
+    image: '/images/shop/pv/astronergy-460.webp',
+    highlights: ['460 W', 'N-type', 'Fekete keret'],
+    module: true,
+    datasheet: '/docs/adatlap/astronergy-chsm48rn-440-460.pdf',
+  },
+  {
+    id: 'astronergy-620',
+    slug: 'astronergy-chsm66rn-620w',
+    name: 'Astronergy CHSM66RN(DG)/F-BH Bifacial 620W napelem N-type ezüst keret',
+    category: 'napelem',
+    priceFrom: 31417,
+    unit: 'db',
+    short: 'N-type ezüst keretes bifaciális panel, 620 W.',
+    description:
+      'Astronergy CHSM66RN(DG)/F-BH 620 W bifaciális, N-type, ezüst keret. Nettó 31 417 Ft + ÁFA.',
+    image: '/images/shop/pv/astronergy-620.webp',
+    highlights: ['620 W', 'N-type', 'Ezüst keret'],
+    module: true,
+    datasheet: '/docs/adatlap/astronergy-chsm66rn-600-620.pdf',
   },
   {
     id: 'deye-5k-1f',
@@ -212,6 +269,7 @@ export const products: Product[] = [
       'Deye SUN-5K-SG05LP1-EU, 5 kW, 1 fázis, alacsony feszültségű (LP) akkukompatibilitás.',
     image: '/images/shop/pv/deye-5k-1f.webp',
     highlights: ['5 kW', 'LP1 / 1 fázis', 'LV hibrid'],
+    datasheet: '/docs/adatlap/deye-sun-sg05lp1-eu.pdf',
   },
   {
     id: 'deye-5k-sg06lp3',
@@ -225,6 +283,7 @@ export const products: Product[] = [
       'Deye SUN-5K-SG06LP3-EU-BM2, 5 kW, 3 fázis, alacsony feszültségű (LP) hibrid inverter. Nettó 390 000 Ft + ÁFA.',
     image: '/images/shop/pv/deye-5k-sg06lp3.webp',
     highlights: ['5 kW', 'SG06LP3-EU-BM2', '3 fázis LV'],
+    datasheet: '/docs/adatlap/deye-sun-sg06lp3-eu-bm2.pdf',
   },
   {
     id: 'deye-10k-lp3',
@@ -238,6 +297,7 @@ export const products: Product[] = [
       'Deye SUN-10K-SG05LP3-EU-SM2 Hybrid LV, 10 kW, 3 fázis. Nettó 499 000 Ft + ÁFA.',
     image: '/images/shop/pv/deye-10k-lp3.webp',
     highlights: ['10 kW', 'SG05LP3-SM2', '3 fázis LV'],
+    datasheet: '/docs/adatlap/deye-sun-sg05lp3-eu-sm2.pdf',
   },
   {
     id: 'deye-se-f12c',
