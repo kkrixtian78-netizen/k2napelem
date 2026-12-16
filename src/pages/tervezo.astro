@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TervezoApp from '../components/TervezoApp.astro';
+
+const browserKey = import.meta.env.PUBLIC_GOOGLE_MAPS_BROWSER_KEY || '';
+---
+
+<BaseLayout
+  title="Tervező"
+  description="Belső napelemes tervező a valós ház tetejére."
+  noindex={true}
+>
+  <section class="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6">
+    <div class="max-w-3xl">
+      <p class="text-sm font-semibold text-[var(--color-sun-deep)]">Belső eszköz</p>
+      <h1 class="mt-2 font-display text-4xl font-bold">Tervező</h1>
+      <p class="mt-3 text-[var(--color-ink-soft)]">
+        A cím vagy egy kattintás a műholdképen a ház tetejét kéri le. A felületek dőlése, tájolása és a becsült
+        panelszám innen indul. A panelek kirajzolása és a teljes rendszer a következő lépés.
+      </p>
+    </div>
+    <TervezoApp browserKey={browserKey} />
+  </section>
+</BaseLayout>
