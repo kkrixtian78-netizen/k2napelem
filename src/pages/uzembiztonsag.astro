@@ -1,22 +1,55 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PageHero from '../components/PageHero.astro';
+
+const points = [
+  {
+    title: 'Napelem éves felülvizsgálat és műszeres ellenőrzés',
+    text: 'Csatlakozások, túlfeszültség-védelem, földelés, sztring-/inverter-ellenőrzés, dokumentált állapotlap.',
+  },
+  {
+    title: 'Hibafeltárás és termeléskiesés-vizsgálat',
+    text: 'Ha csökkent a hozam, hibakódot dob az inverter, vagy gyanús melegedés/szikrázás/szigetelési hiba merül fel — különösen azok számára, akiknek az eredeti kivitelezője már nem elérhető.',
+  },
+  {
+    title: 'Független állapotfelmérés (vásárlás előtt vagy garanciaidő vége előtt)',
+    text: 'Használt ház vásárlásakor vagy a gyártói/kivitelezői garancia lejárata előtt, hogy a tulajdonos pontos képet kapjon a rendszer valódi műszaki állapotáról.',
+  },
+  {
+    title: 'Éves utógondozási / emlékeztetős csomag',
+    text: 'ne felejtse el az éves ellenőrzést, és kapjon automatikus értesítést a következő esedékességről.',
+  },
+];
 ---
 
 <BaseLayout
   title="Üzembiztonság, hibafeltárás és éves utógondozás"
-  description="Üzembiztonság, hibafeltárás és éves utógondozás. K2Napelem."
+  description="Napelemes rendszered van, de eltűnt a kivitelező, vagy bizonytalan vagy az állapotában? Villamos biztonsági és műszeres átvizsgálás, hibafeltárás és éves utógondozás."
 >
-  <PageHero
-    eyebrow="Szolgáltatás"
-    title="Üzembiztonság, hibafeltárás és éves utógondozás"
-  />
+  <section class="mx-auto max-w-6xl px-4 pb-8 pt-14 sm:px-6">
+    <p class="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--color-sky-deep)]">Szolgáltatás</p>
+    <h1 class="mt-3 max-w-3xl text-balance font-display text-4xl font-bold sm:text-5xl">
+      Napelemes rendszered van, de eltűnt a kivitelező, vagy bizonytalan vagy az állapotában?
+    </h1>
+    <p class="mt-4 max-w-3xl text-lg text-[var(--color-ink-soft)]">
+      Villamos biztonsági és műszeres átvizsgálás, hibafeltárás és éves utógondozás.
+    </p>
+  </section>
 
-  <section class="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+  <section class="mx-auto max-w-6xl px-4 sm:px-6">
     <img
       src="/images/services/uzembiztonsag.webp"
       alt="Inverter és nyitott elosztó egy napelemes rendszer alatt"
       class="max-h-[28rem] w-full rounded-2xl object-cover object-[center_72%]"
     />
+  </section>
+
+  <section class="mx-auto max-w-3xl space-y-8 px-4 py-16 sm:px-6">
+    {
+      points.map((point) => (
+        <p class="text-[var(--color-ink-soft)]">
+          <span class="font-semibold text-[var(--color-ink)]">{point.title}:</span> {point.text}
+        </p>
+      ))
+    }
   </section>
 </BaseLayout>
