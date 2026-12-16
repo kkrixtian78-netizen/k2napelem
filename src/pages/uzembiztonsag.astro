@@ -67,22 +67,21 @@ const faqs = [
     </p>
   </section>
 
-  <section class="mx-auto max-w-6xl px-4 sm:px-6">
+  <section class="mx-auto grid max-w-6xl items-start gap-8 px-4 pb-4 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12">
     <img
       src="/images/services/uzembiztonsag.webp"
       alt="Lakatfogós mérés egy napelemes elosztószekrényben"
-      class="w-full max-w-xl rounded-2xl"
+      class="order-first w-full max-w-60 justify-self-start rounded-2xl lg:order-last lg:max-w-none"
     />
-  </section>
-
-  <section class="mx-auto max-w-3xl space-y-8 px-4 pb-4 pt-16 sm:px-6">
-    {
-      points.map((point) => (
-        <p class="text-[var(--color-ink-soft)]">
-          <span class="font-semibold text-[var(--color-ink)]">{point.title}:</span> {point.text}
-        </p>
-      ))
-    }
+    <div class="order-last space-y-8 lg:order-first">
+      {
+        points.map((point) => (
+          <p class="text-[var(--color-ink-soft)]">
+            <span class="font-semibold text-[var(--color-ink)]">{point.title}:</span> {point.text}
+          </p>
+        ))
+      }
+    </div>
   </section>
 
   <section class="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6" aria-labelledby="gyik-cim">
