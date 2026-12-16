@@ -22,9 +22,8 @@ export const products: Product[] = [
     category: 'futes',
     priceFrom: 44500,
     unit: 'db',
-    short: 'Fali / mennyezeti NG infrapanel — partner: BVF Heating.',
-    description:
-      'BVF NG 300 W fali és mennyezeti infrapanel. Partnerár a bvfheating.hu kínálatához képest kb. 2,5%-kal kedvezőbb.',
+    short: 'Fali / mennyezeti NG infrapanel.',
+    description: 'BVF NG 300 W fali és mennyezeti infrapanel.',
     image: '/images/shop/bvf/ng-infrapanel.webp',
     highlights: ['300 W', 'Fali / mennyezeti', 'NG széria'],
   },
@@ -37,7 +36,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Népszerű NG teljesítmény átlagos helyiségekhez.',
     description:
-      'BVF NG 450 W infrapanel fali vagy mennyezeti rögzítéssel. Partnerár: BVF Heating (−2,5%).',
+      'BVF NG 450 W infrapanel fali vagy mennyezeti rögzítéssel.',
     image: '/images/shop/bvf/ng-infrapanel.webp',
     highlights: ['450 W', 'NG széria', 'Beltéri'],
   },
@@ -50,7 +49,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Nagyobb terekhez ajánlott NG infrapanel.',
     description:
-      'BVF NG 600 W fali/mennyezeti infrapanel. Partnerár: BVF Heating (−2,5%).',
+      'BVF NG 600 W fali/mennyezeti infrapanel.',
     image: '/images/shop/bvf/ng-infrapanel.webp',
     highlights: ['600 W', 'NG széria', 'Nagyobb tér'],
   },
@@ -64,7 +63,7 @@ export const products: Product[] = [
     unit: 'csomag',
     short: 'Vékony padlófűtés járólap / ragasztott burkolat alá.',
     description:
-      'BVF H-MAT 100 W/m² elektromos fűtőszőnyeg (mérettől függő ár). Partnerár: BVF Heating (−2,5%).',
+      'BVF H-MAT 100 W/m² elektromos fűtőszőnyeg (mérettől függő ár).',
     image: '/images/shop/bvf/h-mat.webp',
     highlights: ['100 W/m²', 'Vékony rétegrend', 'Burkolat alá'],
   },
@@ -78,7 +77,7 @@ export const products: Product[] = [
     unit: 'csomag',
     short: 'Átlagos hőszigeteléshez és fürdőszobába javasolt.',
     description:
-      'BVF H-MAT 150 W/m² fűtőszőnyeg (mérettől függő ár). Partnerár: BVF Heating (−2,5%).',
+      'BVF H-MAT 150 W/m² fűtőszőnyeg (mérettől függő ár).',
     image: '/images/shop/bvf/h-mat.webp',
     highlights: ['150 W/m²', 'Fürdőszoba', 'Komfort / fűtés'],
   },
@@ -92,7 +91,7 @@ export const products: Product[] = [
     unit: 'csomag',
     short: 'Hőtároló padlófűtés aljzatbetonba — 20–200 m sáv.',
     description:
-      'BVF WFD 10 W/m elektromos fűtőkábel (hosszúságtól függő ár). Partnerár: BVF Heating (−2,5%).',
+      'BVF WFD 10 W/m elektromos fűtőkábel (hosszúságtól függő ár).',
     image: '/images/shop/bvf/wfd-cable.webp',
     highlights: ['10 W/m', 'Betonba ágyazható', 'WFD'],
   },
@@ -105,7 +104,7 @@ export const products: Product[] = [
     unit: 'db',
     short: '60×60 cm Bluetooth hangszórós fűthető tükör.',
     description:
-      'BVF ADELIG 60×60 cm, 200 W, Bluetooth hangszóróval. Partnerár: BVF Heating (−2,5%).',
+      'BVF ADELIG 60×60 cm, 200 W, Bluetooth hangszóróval.',
     image: '/images/shop/bvf/adelig.webp',
     highlights: ['60×60 cm', '200 W', 'Bluetooth'],
   },
@@ -118,7 +117,7 @@ export const products: Product[] = [
     unit: 'db',
     short: '100×60 cm Bluetooth hangszórós fűthető tükör.',
     description:
-      'BVF ADELIG 100×60 cm, 350 W, Bluetooth hangszóróval. Partnerár: BVF Heating (−2,5%).',
+      'BVF ADELIG 100×60 cm, 350 W, Bluetooth hangszóróval.',
     image: '/images/shop/bvf/adelig.webp',
     highlights: ['100×60 cm', '350 W', 'Fürdőszoba'],
   },
@@ -131,7 +130,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Elektromos törölközőszárító radiátor — fehér / fekete.',
     description:
-      'Intuis Ezybain 500 W elektromos törölközőszárító. Partnerár: BVF Heating (−2,5%).',
+      'Intuis Ezybain 500 W elektromos törölközőszárító.',
     image: '/images/shop/bvf/ezybain.webp',
     highlights: ['500 W', 'Törölközőszárító', 'Intuis'],
   },
@@ -145,7 +144,7 @@ export const products: Product[] = [
     unit: 'db',
     short: '500–2500 W elektromos fűtőpanel — népszerű Intuis széria.',
     description:
-      'Intuis Tactic elektromos fűtőpanel (teljesítménytől függő ár, 500–2500 W). Partnerár: BVF Heating (−2,5%).',
+      'Intuis Tactic elektromos fűtőpanel (teljesítménytől függő ár, 500–2500 W).',
     image: '/images/shop/bvf/tactic.webp',
     highlights: ['500–2500 W', 'Intuis Tactic', 'Fali panel'],
   },
@@ -159,7 +158,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'WiFi-s elektromos fűtőpanel 1000–2000 W.',
     description:
-      'BVF CP1 WiFi elektromos fűtőpanel (1000 / 1500 / 2000 W). Partnerár: BVF Heating (−2,5%).',
+      'BVF CP1 WiFi elektromos fűtőpanel (1000 / 1500 / 2000 W).',
     image: '/images/shop/bvf/cp1.webp',
     highlights: ['WiFi', '1000–2000 W', 'CP1'],
   },
@@ -299,7 +298,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Alumínium tartósín napelem rögzítéshez.',
     description:
-      'Enerack 3,6 m alumínium szerelősín. Ár a kedvező HU kisker (Solarfutár) alapján, −2,5%.',
+      'Enerack 3,6 m alumínium szerelősín.',
     image: '/images/shop/pv/enerack-sin.webp',
     highlights: ['3,6 m', 'Enerack', 'Alu sín'],
   },
@@ -312,7 +311,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Cseréptetőhöz — állítható kampó.',
     description:
-      'Enerack állítható tetőkampó 180 mm, cseréptetőhöz. Ár: Solarfutár −2,5%.',
+      'Enerack állítható tetőkampó 180 mm, cseréptetőhöz.',
     image: '/images/shop/pv/enerack-kampo.webp',
     highlights: ['180 mm', 'Cseréptető', 'Állítható'],
   },
@@ -325,7 +324,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Köztes / szélső leszorító — fekete vagy ezüst.',
     description:
-      'Enerack univerzális leszorító szett 30–40 mm kerethez. Ár: Solarfutár −2,5%.',
+      'Enerack univerzális leszorító szett 30–40 mm kerethez.',
     image: '/images/shop/pv/enerack-leszorito.webp',
     highlights: ['30–40 mm', 'Köztes / szélső', 'Enerack'],
   },
@@ -337,22 +336,21 @@ export const products: Product[] = [
     priceFrom: 400,
     unit: 'pár',
     short: 'Szabványos MC4 csatlakozópár napelem kábelezéshez.',
-    description: 'MC4 apa–anya csatlakozó pár. Ár: Solarfutár −2,5%.',
+    description: 'MC4 apa–anya csatlakozó pár.',
     image: '/images/shop/pv/mc4.webp',
     highlights: ['MC4', 'Apa–anya', 'PV kábelezés'],
   },
   {
-    id: 'solar-kabel-6',
-    slug: 'solar-kabel-6mm2',
-    name: 'Solar kábel 6 mm² (fm)',
+    id: 'solar-kabel-4',
+    slug: 'solar-kabel-4mm2',
+    name: 'Solar kábel 4 mm² (fm)',
     category: 'napelem',
-    priceFrom: 300,
+    priceFrom: 280,
     unit: 'fm',
-    short: '6 mm² PV kábel — fekete vagy piros, méterre.',
-    description:
-      'Napelemes solar kábel 6 mm², méterre vágva (fekete/piros). Ár: Solarfutár −2,5%.',
+    short: '4 mm² PV kábel — fekete vagy piros, méterre.',
+    description: 'Napelemes solar kábel 4 mm², méterre vágva (fekete/piros). Nettó 280 Ft/m.',
     image: '/images/shop/pv/solar-kabel.webp',
-    highlights: ['6 mm²', 'Méterre', 'PV'],
+    highlights: ['4 mm²', 'Méterre', '280 Ft/m'],
   },
   {
     id: 'pv-dc-doboz',
@@ -363,7 +361,7 @@ export const products: Product[] = [
     unit: 'db',
     short: '2 stringes DC doboz, 600 V DC, 32 A MCB.',
     description:
-      'PV csatlakozódoboz túlfeszültség-védelemmel, 2 string, 600 V DC. Ár: Solarfutár −2,5%.',
+      'PV csatlakozódoboz túlfeszültség-védelemmel, 2 string, 600 V DC.',
     image: '/images/shop/pv/pv-doboz.webp',
     highlights: ['2 string', 'SPD', 'DC MCB'],
   },
@@ -387,9 +385,9 @@ export const products: Product[] = [
     category: 'ev',
     priceFrom: 160600,
     unit: 'db',
-    short: 'Type 2, fix 6 m kábel, app + kijelző — partnerünk: EVsOLUTION.',
+    short: 'Type 2, fix 6 m kábel, app + kijelző.',
     description:
-      'Besen Wallbox SMART, 7,4 kW, 1 fázis, Type 2, fix 6 m kábel. Bluetooth/Wi-Fi app, LCD kijelző, IP66, 24 hónap garancia. Telepítéssel együtt érdeklődhet. Partnerár: EVsOLUTION webshophoz képest kb. 2,5%-kal kedvezőbb.',
+      'Besen Wallbox SMART, 7,4 kW, 1 fázis, Type 2, fix 6 m kábel. Bluetooth/Wi-Fi app, LCD kijelző, IP66, 24 hónap garancia. Telepítéssel együtt érdeklődhet.',
     image: '/images/shop/ev/besen-smart-74.webp',
     highlights: ['7,4 kW', 'Type 2 / 6 m', 'App + kijelző'],
   },
@@ -402,7 +400,7 @@ export const products: Product[] = [
     unit: 'db',
     short: '3 fázis, Type 2, 6 m kábel, okos app — népszerű otthoni választás.',
     description:
-      'Besen WALLBOX SMART 11 kW (3×16A), Type 2, fix 6 m kábel. Mobilapp (Bluetooth/Wi-Fi), kijelző, IP66, CE/TÜV, 24 hónap garancia. Telepítést vállalunk. Partnerár: EVsOLUTION-hoz képest kb. 2,5%-kal kedvezőbb.',
+      'Besen WALLBOX SMART 11 kW (3×16A), Type 2, fix 6 m kábel. Mobilapp (Bluetooth/Wi-Fi), kijelző, IP66, CE/TÜV, 24 hónap garancia. Telepítést vállalunk.',
     image: '/images/shop/ev/besen-smart-11.webp',
     highlights: ['11 kW', '3 fázis', 'App vezérlés'],
   },
@@ -413,9 +411,9 @@ export const products: Product[] = [
     category: 'ev',
     priceFrom: 185700,
     unit: 'db',
-    short: '22 kW Type 2, 6 m kábel — az EVsOLUTION kiemelt népszerű modellje.',
+    short: '22 kW Type 2, 6 m kábel — népszerű otthoni modell.',
     description:
-      'Besen wallbox SMART 22 kW, Type 2, fix 6 m kábel, 3 fázis. App + kijelző, 24 hónap garancia. Ideális nagyobb teljesítményű otthoni / telephelyi töltéshez. Partnerár: EVsOLUTION-hoz képest kb. 2,5%-kal kedvezőbb.',
+      'Besen wallbox SMART 22 kW, Type 2, fix 6 m kábel, 3 fázis. App + kijelző, 24 hónap garancia. Ideális nagyobb teljesítményű otthoni / telephelyi töltéshez.',
     image: '/images/shop/ev/besen-smart-22.webp',
     highlights: ['22 kW', 'Type 2 / 6 m', 'SMART'],
   },
@@ -428,7 +426,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Megbízható 22 kW BASIC wallbox fix 6 m kábellel — erős ár/érték.',
     description:
-      'Besen Wallbox BASIC 22 kW, Type 2, fix 6 m, 3 fázis, kijelző, 24 hónap garancia. Egyszerű, strapabíró otthoni/telephelyi töltő. Partnerár: EVsOLUTION-hoz képest kb. 2,5%-kal kedvezőbb.',
+      'Besen Wallbox BASIC 22 kW, Type 2, fix 6 m, 3 fázis, kijelző, 24 hónap garancia. Egyszerű, strapabíró otthoni/telephelyi töltő.',
     image: '/images/shop/ev/besen-basic-22.webp',
     highlights: ['22 kW', 'BASIC', '6 m kábel'],
   },
@@ -441,7 +439,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Vékony Rheidon fali töltő 11 kW, app + RFID, 6 m Type 2.',
     description:
-      'Rheidon Tech Wallbox 11 kW, Type 2, 6 m kábel, 3 fázis. App/RFID, kijelző, IP65, 24 hónap garancia. Kompakt kialakítás otthonra. Partnerár: EVsOLUTION-hoz képest kb. 2,5%-kal kedvezőbb.',
+      'Rheidon Tech Wallbox 11 kW, Type 2, 6 m kábel, 3 fázis. App/RFID, kijelző, IP65, 24 hónap garancia. Kompakt kialakítás otthonra.',
     image: '/images/shop/ev/rheidon-11.webp',
     highlights: ['11 kW', 'App + RFID', 'Kompakt'],
   },
@@ -454,7 +452,7 @@ export const products: Product[] = [
     unit: 'db',
     short: 'Prémium Pulsar Plus + Power Boost + kábel dokk, 5 m Type 2.',
     description:
-      'Wallbox Pulsar Plus 7,4 kW + Power Boost (1 fázis) + kábel dokk, fekete, 5 m Type 2. App, OCPP, napelem/DLB támogatással (mérővel), 36 hónap garancia. Partnerár: EVsOLUTION-hoz képest kb. 2,5%-kal kedvezőbb.',
+      'Wallbox Pulsar Plus 7,4 kW + Power Boost (1 fázis) + kábel dokk, fekete, 5 m Type 2. App, OCPP, napelem/DLB támogatással (mérővel), 36 hónap garancia.',
     image: '/images/shop/ev/wallbox-pulsar-plus-74.webp',
     highlights: ['7,4 kW', 'Power Boost', 'OCPP / app'],
   },
