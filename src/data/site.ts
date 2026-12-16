@@ -75,6 +75,12 @@ export const services = [
     image: '/images/services/heating.webp',
   },
   {
+    href: '/uzembiztonsag',
+    title: 'Üzembiztonság, hibafeltárás és éves utógondozás',
+    lead: '',
+    image: '/images/services/uzembiztonsag.webp',
+  },
+  {
     href: '/palyazatiras',
     title: 'Pályázatírás',
     lead: 'Lakossági és céges energetikai támogatások — előkészítéstől a zárásig.',
