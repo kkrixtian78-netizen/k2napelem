@@ -50,6 +50,44 @@ const faqs = [
     a: 'Egy átlagos családi házi rendszer átvizsgálása jellemzően 1–2 órát vesz igénybe a rendszer méretétől és a hozzáférhetőségtől függően. A vizsgálat végén érthető, gyakorlatias összefoglalót kapsz a tapasztalt állapotról és az esetleges teendőkről.',
   },
 ];
+
+const packages = [
+  {
+    title: 'Alap Felülvizsgálat',
+    price: '35 000 Ft +áfa',
+    lead: 'Gyors és megbízható állapotellenőrzés azoknak, akik szeretnének tiszta képet kapni a rendszerük jelenlegi működéséről.',
+    items: [
+      'Villamos szemrevételezés (csatlakozások, elosztók, főbb védelmi elemek)',
+      'Inverter és sztringek alap működésének ellenőrzése',
+      'Rövid szóbeli és írásos állapotösszegzés',
+    ],
+  },
+  {
+    title: 'Éves Utógondozás',
+    badge: 'Ajánlott',
+    price: '55 000 Ft +áfa',
+    lead: 'Azoknak, akik hosszú távon szeretnék megőrizni a rendszer biztonságát, a várható hozamot és a garanciális feltételeket — anélkül, hogy fejben kellene tartaniuk az esedékességet.',
+    items: [
+      'Teljes féléves villanyszerelői felülvizsgálat',
+      'Műszeres mérések (szigetelés, feszültség/áram, védelmi eszközök ellenőrzése)',
+      'Írásos állapotlap a mért értékekkel és észrevételekkel',
+      'Automatikus 5 hónapos emlékeztető a következő féléves felülvizsgálat előtt',
+    ],
+    emphasis: [3],
+  },
+  {
+    title: 'Biztonság és Hozam Prémium',
+    price: '75 000 Ft +áfa',
+    lead: 'A legátfogóbb műszeres átvizsgálás azoknak, akik maximális üzembiztonságot, rejtett hibák kiszűrését és kiemelt kezelést szeretnének.',
+    items: [
+      'Teljes féléves műszeres felülvizsgálat',
+      'Hőkamerás átvizsgálás (csatlakozási pontok, elosztószekrény, esetleges túlmelegedések / hotspotok feltárása)',
+      'Hozam- és hibakód-elemzés, célzott hibafeltárás',
+      'Féléves emlékeztető, prioritásos kiszállás hiba esetén és kedvezmény az eseti javítási munkadíjból',
+    ],
+    emphasis: [1, 3],
+  },
+];
 ---
 
 <BaseLayout
@@ -83,6 +121,86 @@ const faqs = [
         </p>
       ))
     }
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-4 pt-16 sm:px-6" aria-labelledby="arak-cim">
+    <div class="max-w-3xl">
+      <h2 id="arak-cim" class="font-display text-3xl font-bold sm:text-4xl">Átlátható árak, rejtett tételek nélkül!</h2>
+      <p class="mt-4 text-[var(--color-ink-soft)]">
+        Napelemes rendszerek felülvizsgálatánál és utógondozásánál nincsenek „apró betűs” meglepetések. Villanyszerelői és napelemes telepítési gyakorlattal, saját műszerekkel dolgozom — így nem pusztán felületi átnézést vagy lemosást kapsz, hanem szakszerű, biztonságra és üzembiztonságra fókuszáló munkát.
+      </p>
+      <p class="mt-4 font-semibold">A díjak két világosan elkülönülő elemből állnak:</p>
+      <ol class="mt-3 list-decimal space-y-2 pl-5 text-[var(--color-ink-soft)]">
+        <li>A választott csomag helyfüggetlen alapdíja (a helyszíni munkáért, műszeres ellenőrzésért és a dokumentálásért).</li>
+        <li>A külön számított kiszállási díj a tényleges távolság alapján.</li>
+      </ol>
+    </div>
+
+    <h3 class="mt-12 font-display text-2xl font-bold">Utánkövethető csomagjaink (kiszállás nélkül)</h3>
+    <ul class="mt-6 grid items-stretch gap-4 lg:grid-cols-3">
+      {
+        packages.map((pkg) => (
+          <li
+            class:list={[
+              'flex h-full flex-col rounded-2xl border p-5',
+              pkg.badge
+                ? 'border-[var(--color-sun)] bg-[color-mix(in_oklab,var(--color-sun)_10%,white)]'
+                : 'border-[var(--color-line)] bg-white/75',
+            ]}
+          >
+            <p class="font-display text-lg font-bold">
+              {pkg.title}
+              {pkg.badge && <span class="italic text-[var(--color-sun-deep)]"> ({pkg.badge})</span>}
+            </p>
+            <p class="mt-1 font-semibold">{pkg.price}</p>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">{pkg.lead}</p>
+            <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--color-ink-soft)]">
+              {pkg.items.map((item, index) => (
+                <li class={pkg.emphasis?.includes(index) ? 'font-semibold text-[var(--color-ink)]' : ''}>{item}</li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+
+    <ul class="mt-8 max-w-3xl list-disc space-y-3 pl-5 text-[var(--color-ink-soft)]">
+      <li>
+        <span class="font-semibold text-[var(--color-ink)]">Így működik a gyakorlatban:</span> már az időpont egyeztetésekor pontosan kiszámoljuk és előre egyeztetjük a kiszállás összegét a településed alapján, így a helyszínen nem ér meglepetés.
+      </li>
+      <li>
+        <span class="font-semibold text-[var(--color-ink)]">Több szomszéd vagy környékbeli ügyfél esetén:</span> ha egy napon, egy irányba több felülvizsgálat is összejön, a kiszállási díj arányosan megosztható, amiről előre egyeztetek.
+      </li>
+    </ul>
+
+    <h3 class="mt-12 max-w-3xl font-display text-2xl font-bold">Mikor tér el az ár a csomag alapdíjától?</h3>
+    <ul class="mt-4 max-w-3xl list-disc space-y-3 pl-5 text-[var(--color-ink-soft)]">
+      <li>
+        <span class="font-semibold text-[var(--color-ink)]">Nagyobb vagy összetettebb rendszerek:</span> 10 kWp feletti teljesítmény, két inverter, hibrid/akkumulátoros kialakítás vagy nehezen megközelíthető elhelyezés esetén egyedi ajánlatot adok a munkaidőhöz igazítva.
+      </li>
+      <li>
+        <span class="font-semibold text-[var(--color-ink)]">Eseti hibafeltárás vagy javítás:</span> Ha nem éves felülvizsgálatról van szó, hanem konkrét hibakeresésről vagy alkatrész-/kötéscseréről, az első óra diagnosztikai díja és az óradíj (valamint az esetleges anyagköltség) előzetes egyeztetés alapján alakul.
+      </li>
+      <li>
+        <span class="font-semibold text-[var(--color-ink)]">Paneltisztítás:</span> Igény esetén külön egyeztetve, a rendszer méretétől és a tető kialakításától függően.
+      </li>
+    </ul>
+
+    <div class="mt-12 max-w-3xl rounded-2xl border border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-sun)_12%,white)] px-5 py-8 sm:px-8">
+      <h3 class="font-display text-2xl font-bold">Kérj pontos ajánlatot 1 perc alatt</h3>
+      <p class="mt-3 text-[var(--color-ink-soft)]">
+        Írd meg üzenetben a <span class="font-semibold text-[var(--color-ink)]">települést</span>, a rendszer hozzávetőleges <span class="font-semibold text-[var(--color-ink)]">kW-teljesítményét</span> és <span class="font-semibold text-[var(--color-ink)]">inverterét</span>, valamint azt, hogy <span class="font-semibold text-[var(--color-ink)]">melyik csomag érdekel vagy milyen hibát tapasztalsz</span> — és rövid időn belül pontos, átlátható árajánlatot küldök.
+      </p>
+    </div>
+
+    <div class="mt-8 max-w-3xl space-y-3 text-[var(--color-ink-soft)]">
+      <p>
+        <span class="font-semibold text-[var(--color-ink)]">Eseti hibafeltárás / óradíj:</span> Külön hibakeresésnél (ha nem éves csomag része) <span class="font-semibold text-[var(--color-ink)]">induló diagnosztikai díj</span>: 35 000 Ft az első órára + <span class="font-semibold text-[var(--color-ink)]">óradíjat 10 000 Ft/óra + kiszállás</span>.
+      </p>
+      <p>
+        <span class="font-semibold text-[var(--color-ink)]">Kiszállási díj:</span> Alap kiszállás + km-díj: 20 km-ig 10 000 Ft, e fölött + 200 Ft/km.
+      </p>
+    </div>
   </section>
 
   <section class="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6" aria-labelledby="gyik-cim">
