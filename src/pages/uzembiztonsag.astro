@@ -23,6 +23,33 @@ const points = [
     text: 'Nem „csak lemosod” a paneleket, hanem villanyszerelői szemmel, mérésekkel és átvizsgálási jegyzőkönyvvel dolgozunk! — így elkerülhető a tűz- és áramütésveszély, valamint a rejtett hibák.',
   },
 ];
+
+const faqs = [
+  {
+    q: 'Kell-e évente felülvizsgáltatni a napelemes rendszert?',
+    a: 'Igen, erősen ajánlott. A folyamatos hőingadozás, szél, UV-sugárzás és elektromechanikai igénybevétel miatt a csatlakozók kilazulhatnak, a szigetelési ellenállás romolhat, és a túlfeszültség-védelem is elhasználódhat. Az éves villanyszerelői ellenőrzés nemcsak a biztonságot és a várható hozamot óvja, hanem sok gyártói vagy kiterjesztett garancia feltétele is.',
+  },
+  {
+    q: 'Mi a teendő, ha megszűnt vagy nem elérhető a telepítő cég?',
+    a: 'Nem maradsz megoldás nélkül. Villanyszerelői és napelemes kivitelezői tapasztalattal átveszem a rendszer műszeres átvizsgálását, hibafeltárását és éves utógondozását, így nem kell újabb telepítésben gondolkodnod csak azért, mert az eredeti kivitelező eltűnt.',
+  },
+  {
+    q: 'Miben különbözik a villanyszerelői átvizsgálás a puszta paneltisztítástól?',
+    a: 'A tisztítás csak a felületi szennyeződést (por, pollen, madárürülék, moha) távolítja el. A villanyszerelői felülvizsgálat során mérésekkel és szemrevételezéssel ellenőrzöm a kötéseket, védelmi eszközöket, sztringeket, invertert és a biztonsági elemeket, hogy megelőzzük a melegedést, zárlatot, áramütést vagy rejtett termeléskiesést.',
+  },
+  {
+    q: 'Mikor érdemes azonnali hibafeltárást kérni?',
+    a: 'Akkor, ha az inverter hibakódot jelez vagy leáll, a termelés látványosan visszaesett a korábbi évek azonos időszakához képest, égett szagot, szokatlan zúgást vagy melegedést tapasztalsz a szekrénynél/inverter körül, illetve vihar vagy túlfeszültség után.',
+  },
+  {
+    q: 'Érdemes-e független állapotfelmérést kérni házvásárlás vagy garanciaidő vége előtt?',
+    a: 'Igen. Használt ingatlan vásárlásakor pontos képet ad arról, szakszerűen és biztonságosan épült-e ki a rendszer, valamint várható-e közeli kiadás. A garanciaidő lejárta előtti vizsgálat pedig segít időben kiszűrni azokat a hibákat, amelyek még garanciális keretben orvosolhatók.',
+  },
+  {
+    q: 'Mennyi ideig tart egy átvizsgálás, és kapok-e róla visszajelzést?',
+    a: 'Egy átlagos családi házi rendszer átvizsgálása jellemzően 1–2 órát vesz igénybe a rendszer méretétől és a hozzáférhetőségtől függően. A vizsgálat végén érthető, gyakorlatias összefoglalót kapsz a tapasztalt állapotról és az esetleges teendőkről.',
+  },
+];
 ---
 
 <BaseLayout
@@ -48,7 +75,7 @@ const points = [
     />
   </section>
 
-  <section class="mx-auto max-w-3xl space-y-8 px-4 py-16 sm:px-6">
+  <section class="mx-auto max-w-3xl space-y-8 px-4 pb-4 pt-16 sm:px-6">
     {
       points.map((point) => (
         <p class="text-[var(--color-ink-soft)]">
@@ -56,5 +83,33 @@ const points = [
         </p>
       ))
     }
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 pb-24 pt-12 sm:px-6" aria-labelledby="gyik-cim">
+    <h2 id="gyik-cim" class="font-display text-3xl font-bold sm:text-4xl">GYIK</h2>
+    <div class="mt-8 space-y-4">
+      {
+        faqs.map((item) => (
+          <details class="group rounded-xl border border-[var(--color-line)] bg-white/70 px-5 py-4">
+            <summary class="cursor-pointer list-none font-display text-lg font-bold marker:content-none">
+              <span class="flex items-start justify-between gap-4">
+                {item.q}
+                <span class="mt-1 shrink-0 text-[var(--color-sun-deep)] transition group-open:rotate-45">+</span>
+              </span>
+            </summary>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    })} />
   </section>
 </BaseLayout>
