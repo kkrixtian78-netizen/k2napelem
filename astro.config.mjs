@@ -7,6 +7,9 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   site: 'https://www.k2napelem.hu',
   trailingSlash: 'never',
+  redirects: {
+    '/karbantartas': '/uzembiztonsag',
+  },
   vite: {
     // Expose FORM_* and PUBLIC_* to the Astro build (Vercel env vars).
     envPrefix: ['PUBLIC_', 'FORM_'],

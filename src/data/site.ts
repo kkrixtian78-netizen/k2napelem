@@ -27,7 +27,7 @@ export const site = {
 /** Primary nav — short and logical */
 export const nav = [
   { href: '/napelem-csaladi-hazra', label: 'Családi házra' },
-  { href: '/karbantartas', label: 'Karbantartás/Felügyelet' },
+  { href: '/uzembiztonsag', label: 'Karbantartás/Felügyelet' },
   { href: '/bolt', label: 'Bolt' },
   { href: '/szolgaltatasok', label: 'Szolgáltatások' },
   { href: '/palyazati-lehetosegek', label: 'Pályázatok' },
