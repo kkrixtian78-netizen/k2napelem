@@ -1,5 +1,5 @@
 ---
-import { MODULE_STOCK_NOTE, formatProductPrice, products, type Product } from '../data/products';
+import { MODULE_STOCK_NOTE, formatPalletOffer, formatProductPrice, products, type Product } from '../data/products';
 
 interface Props {
   items?: Product[];
@@ -84,6 +84,11 @@ const defaultCat = sections[0]?.id ?? 'napelem';
               <a href={`/bolt/${p.slug}`} class="mt-3 block text-sm font-semibold leading-snug no-underline">
                 {formatProductPrice(p.priceFrom, p.priceTo)}
               </a>
+              {p.palletQty != null && (
+                <p class="mt-2 text-sm font-semibold leading-snug">
+                  {formatPalletOffer(p.priceFrom, p.palletQty)}
+                </p>
+              )}
               <button
                 type="button"
                 class="mt-4 inline-flex w-fit rounded-md border border-[var(--color-line)] bg-white/80 px-3 py-2 text-sm font-semibold transition hover:border-[var(--color-sky-deep)]"
