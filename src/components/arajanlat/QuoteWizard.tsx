@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SOLAR_ROOFS, fireDisconnectQty } from '../../lib/arajanlat/solar-bom';
 import {
   HEAT_GROUPS,
@@ -12,6 +12,7 @@ import {
 } from '../../lib/arajanlat/types';
 import { VILLANY_GROUPS } from '../../lib/arajanlat/onlinevill-catalog';
 import { displaySellForItem, grossFromNet, sellPriceForItem } from '../../lib/arajanlat/pricing';
+import { panelWattsFromName } from '../../lib/arajanlat/solar-yield';
 import QuoteDocument, { type BrandInfo } from './QuoteDocument';
 import { requestQuoteEmail } from './sendQuoteMail';
 import { formatHuf, vatFromNet, vatPercentLabel } from './format';
@@ -65,9 +66,21 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
 
   // Solar
   const [panelId, setPanelId] = useState('');
+  const plannerPanelRef = useRef('');
+  const plannerInverterRef = useRef('');
+  const plannerStorageRef = useRef('');
+  const roofsRef = useRef<{ lat: number; lng: number; surfaces: Array<{ azimuth: number; pitch: number; kwp: number }> } | null>(null);
+  const [roofRevision, setRoofRevision] = useState(0);
+  const [quoteYield, setQuoteYield] = useState<{
+    annualKwh: number;
+    yieldSource: 'pvgis' | 'becsles';
+    yieldBasis: 'tetok' | 'cim';
+  } | null>(null);
   const [panelCount, setPanelCount] = useState(12);
-  const [inverterId, setInverterId] = useState('');
-  const [storageId, setStorageId] = useState('bat-none');
+  const [inverterIds, setInverterIds] = useState<string[]>([]);
+  const [storageIds, setStorageIds] = useState<string[]>([]);
+  const [inverterPick, setInverterPick] = useState('');
+  const [storagePick, setStoragePick] = useState('bat-none');
   const [roofTypeId, setRoofTypeId] = useState('roof-cserep');
   const [fireId, setFireId] = useState('');
   const [designId, setDesignId] = useState('');
@@ -86,6 +99,47 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   const [szerelesQty, setSzerelesQty] = useState<Record<string, number>>({});
 
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [plannerNote, setPlannerNote] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const panels = Number(params.get('panelek'));
+    if (Number.isFinite(panels) && panels >= 1) {
+      const count = Math.min(200, Math.max(1, Math.round(panels)));
+      setPanelCount(count);
+      setOptimizerQty(count);
+      setPlannerNote('A panelszám a tervezőből jött, a tervező a másik lapon megmaradt. Az éves termelést ez az ajánlat számolja. Véglegesítéskor a terv külön PDF-oldal. A tető típusát még válaszd ki.');
+    }
+    try {
+      const stored = localStorage.getItem('k2-quote-roofs');
+      if (stored) roofsRef.current = JSON.parse(stored);
+    } catch {
+      roofsRef.current = null;
+    }
+    const address = params.get('cim');
+    if (address) setCustomerAddress(address);
+    plannerPanelRef.current = params.get('panel') || '';
+    plannerInverterRef.current = params.getAll('inverter').filter(Boolean).join('\n');
+    plannerStorageRef.current = params.getAll('tarolo').filter(Boolean).join('\n');
+    const topicParam = params.get('tema');
+    if (topicParam === 'napelem' || topicParam === 'villany' || topicParam === 'futes') {
+      setTopic(topicParam);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'k2-quote-roofs' || !event.newValue) return;
+      try {
+        roofsRef.current = JSON.parse(event.newValue);
+        setRoofRevision((value) => value + 1);
+      } catch {
+        roofsRef.current = null;
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     if (!topic) return;
@@ -111,11 +165,15 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           const panels = items.filter((c) => c.category === 'panel');
           const invs = items.filter((c) => c.category === 'inverter');
           const bats = items.filter((c) => c.category === 'tarolo');
-          setPanelId(panels[0]?.id ?? '');
-          setInverterId(invs[0]?.id ?? '');
-          setStorageId('bat-none');
+          const fromPlanner = plannerPanelRef.current;
+          const fromInverters = plannerInverterRef.current.split('\n').filter((id) => invs.some((item) => item.id === id));
+          const fromStorages = plannerStorageRef.current.split('\n').filter((id) => bats.some((item) => item.id === id && item.id !== 'bat-none'));
+          setPanelId(panels.some((item) => item.id === fromPlanner) ? fromPlanner : panels[0]?.id ?? '');
+          setInverterIds(fromInverters.length ? fromInverters : invs[0]?.id ? [invs[0].id] : []);
+          setInverterPick(fromInverters[0] || invs[0]?.id || '');
+          setStorageIds(fromStorages);
+          setStoragePick(fromStorages[0] || 'bat-none');
           setRoofTypeId('roof-cserep');
-          setOptimizerQty(12);
         }
       })
       .catch(() => setError('Nem sikerült betölteni a katalógust.'))
@@ -125,7 +183,7 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
   function selectionPayload(): SolarSelection | ManualSelection | null {
     if (!topic) return null;
     if (topic === 'napelem') {
-      if (!panelId || !inverterId) return null;
+      if (!panelId || !inverterIds.length) return null;
       const extraItemIds = [fireId, optimizerId, chargerId, designId].filter(Boolean);
       const extraQuantities: Record<string, number> = {};
       if (fireId) extraQuantities[fireId] = fireDisconnectQty(panelCount);
@@ -134,8 +192,10 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
       return {
         panelId,
         panelCount,
-        inverterId,
-        storageId: storageId === 'bat-none' ? null : storageId,
+        inverterId: inverterIds[0],
+        inverterIds,
+        storageId: storageIds[0] ?? null,
+        storageIds,
         roofTypeId,
         extraItemIds,
         extraQuantities,
@@ -197,8 +257,8 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     topic,
     panelId,
     panelCount,
-    inverterId,
-    storageId,
+    inverterIds,
+    storageIds,
     roofTypeId,
     fireId,
     designId,
@@ -210,6 +270,77 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
     szerelesQty,
     customerAddress,
   ]);
+
+  function storedPlan() {
+    try {
+      const raw = localStorage.getItem('k2-planner-plan');
+      if (!raw) return undefined;
+      const plan = JSON.parse(raw);
+      if (!plan || !Array.isArray(plan.surfaces) || !plan.surfaces.length) return undefined;
+      return plan;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function plannerAnnual(): {
+    annualKwh?: number;
+    yieldSource?: 'pvgis' | 'becsles';
+    yieldBasis?: 'tetok' | 'cim';
+  } {
+    if (!quoteYield) return {};
+    return quoteYield;
+  }
+
+  useEffect(() => {
+    if (topic !== 'napelem' || !panelId || panelCount < 1) {
+      setQuoteYield(null);
+      return;
+    }
+    const panel = catalog.find((item) => item.id === panelId);
+    const watts = panel?.watts || panelWattsFromName(panel?.name || '');
+    if (!watts) return;
+    const kwp = (watts * panelCount) / 1000;
+    const roofs = roofsRef.current;
+    const hasRoofs = Boolean(roofs && Number.isFinite(roofs.lat) && roofs.surfaces.length);
+    if (!hasRoofs && customerAddress.trim().length < 5) {
+      setQuoteYield(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const baseKwp = roofs?.surfaces.reduce((sum, surface) => sum + surface.kwp, 0) || 0;
+      const scale = hasRoofs && baseKwp > 0 ? kwp / baseKwp : 1;
+      const body = hasRoofs && roofs
+        ? {
+            lat: roofs.lat,
+            lng: roofs.lng,
+            surfaces: roofs.surfaces.map((surface) => ({ ...surface, kwp: surface.kwp * scale })),
+          }
+        : { address: customerAddress, kwp };
+      void fetch('/api/arajanlat/termeles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          const yearly = Number(data.yearlyKwh);
+          if (!Number.isFinite(yearly) || yearly <= 0) return;
+          setQuoteYield({
+            annualKwh: Math.round(yearly),
+            yieldSource: data.source === 'pvgis' ? 'pvgis' : 'becsles',
+            yieldBasis: data.basis === 'cim' ? 'cim' : 'tetok',
+          });
+        })
+        .catch(() => undefined);
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [topic, panelId, panelCount, customerAddress, catalog, roofRevision]);
 
   async function onSave(e: FormEvent, status: 'draft' | 'final') {
     e.preventDefault();
@@ -233,6 +364,8 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
           customerEmail,
           status,
           lines: preview?.lines,
+          ...plannerAnnual(),
+          ...(status === 'final' ? { plan: storedPlan() } : {}),
         }),
       });
       const data = await res.json();
@@ -412,6 +545,10 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
             A tűzeseti leválasztó csak akkor kerül be, ha kiválasztod. A munkadíj a tételek végén van:
             panelszám × 25 000 Ft + 150 000 Ft, tárolóval + 50 000 Ft, a kiszállással együtt.
           </p>
+          <a href="/arajanlat/tervezo" className="inline-flex text-sm font-semibold text-sky-deep">
+            Tető megtervezése műholdképen
+          </a>
+          {plannerNote ? <p className="text-sm font-medium text-ink">{plannerNote}</p> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Napelem panel">
               <select
@@ -436,35 +573,79 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
                 onChange={(e) => setPanelCount(Number(e.target.value) || 1)}
               />
             </Field>
-            <Field label="Inverter">
-              <select
-                className="field"
-                value={inverterId}
-                onChange={(e) => setInverterId(e.target.value)}
-              >
-                {inverters.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {formatHuf(p.buyPrice)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Energiatároló">
-              <select
-                className="field"
-                value={storageId}
-                onChange={(e) => setStorageId(e.target.value)}
-              >
-                <option value="bat-none">Energiatároló nélkül</option>
-                {storages
-                  .filter((p) => p.id !== 'bat-none')
-                  .map((p) => (
+            <Field label="Inverterek">
+              <div className="flex gap-2">
+                <select className="field" value={inverterPick} onChange={(e) => setInverterPick(e.target.value)}>
+                  {inverters.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
-                      {p.buyPrice > 0 ? ` — ${formatHuf(p.buyPrice)}` : ''}
+                      {p.name} — {formatHuf(p.buyPrice)}
                     </option>
                   ))}
-              </select>
+                </select>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm font-semibold"
+                  onClick={() => {
+                    if (inverterPick) setInverterIds((ids) => [...ids, inverterPick].slice(0, 8));
+                  }}
+                >
+                  Hozzáadás
+                </button>
+              </div>
+              <ul className="mt-2 grid gap-1 text-sm">
+                {inverterIds.map((id, index) => (
+                  <li key={`${id}-${index}`} className="flex items-center justify-between gap-2">
+                    <span>{index + 1}. {inverters.find((item) => item.id === id)?.name || id}</span>
+                    <button
+                      type="button"
+                      className="text-sun-deep"
+                      onClick={() => setInverterIds((ids) => ids.filter((_, item) => item !== index))}
+                    >
+                      Törlés
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Field>
+            <Field label="Energiatárolók">
+              <div className="flex gap-2">
+                <select className="field" value={storagePick} onChange={(e) => setStoragePick(e.target.value)}>
+                  <option value="bat-none">Energiatároló nélkül</option>
+                  {storages
+                    .filter((p) => p.id !== 'bat-none')
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                        {p.buyPrice > 0 ? ` — ${formatHuf(p.buyPrice)}` : ''}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  className="shrink-0 rounded-md border border-line px-3 py-2 text-sm font-semibold"
+                  onClick={() => {
+                    if (storagePick && storagePick !== 'bat-none') {
+                      setStorageIds((ids) => [...ids, storagePick].slice(0, 8));
+                    }
+                  }}
+                >
+                  Hozzáadás
+                </button>
+              </div>
+              <ul className="mt-2 grid gap-1 text-sm">
+                {storageIds.map((id, index) => (
+                  <li key={`${id}-${index}`} className="flex items-center justify-between gap-2">
+                    <span>{index + 1}. {storages.find((item) => item.id === id)?.name || id}</span>
+                    <button
+                      type="button"
+                      className="text-sun-deep"
+                      onClick={() => setStorageIds((ids) => ids.filter((_, item) => item !== index))}
+                    >
+                      Törlés
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </Field>
             {fireSwitches.length > 0 ? (
               <Field label="Tűzeseti leválasztó">
@@ -1089,6 +1270,11 @@ export default function QuoteWizard({ brand = DEFAULT_BRAND }: { brand?: BrandIn
                 totalBuy: preview.totalBuy,
                 totalSell: preview.totalSell,
                 draftPreview: true,
+                ...plannerAnnual(),
+                yieldPending:
+                  topic === 'napelem' &&
+                  !quoteYield &&
+                  (Boolean(roofsRef.current?.surfaces.length) || customerAddress.trim().length >= 5),
               }}
             />
           </div>

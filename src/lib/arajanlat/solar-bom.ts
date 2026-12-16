@@ -303,7 +303,7 @@ function pushItem(
 
 export function buildSolarAutoLines(
   catalog: CatalogItem[],
-  input: { panelCount: number; inverterName: string; roofTypeId?: string; withStorage: boolean },
+  input: { panelCount: number; inverterName: string; inverterNames?: string[]; roofTypeId?: string; withStorage: boolean },
 ): QuoteLine[] {
   const panels = Math.max(1, Math.floor(input.panelCount) || 1);
   const roofId = normalizeRoofId(input.roofTypeId);
@@ -328,7 +328,10 @@ export function buildSolarAutoLines(
   const dcQty = strings <= 2 ? 1 : Math.ceil(strings / 4);
   pushItem(catalog, lines, dcId, dcQty, SOLAR_WIDE_MARGIN);
 
-  const amps = acAmps(inverterKw(input.inverterName), inverterPhases(input.inverterName));
+  const names = input.inverterNames?.length ? input.inverterNames : [input.inverterName];
+  const kw = names.reduce((sum, name) => sum + inverterKw(name), 0);
+  const phases = names.some((name) => inverterPhases(name) === 3) ? 3 : 1;
+  const amps = acAmps(kw || inverterKw(input.inverterName), phases);
   const acId = amps <= 16 ? ID.ac16 : amps <= 25 ? ID.ac25 : ID.ac32;
   pushItem(catalog, lines, acId, 1, SOLAR_WIDE_MARGIN);
   if (input.withStorage) pushItem(catalog, lines, ID.backup, 1);

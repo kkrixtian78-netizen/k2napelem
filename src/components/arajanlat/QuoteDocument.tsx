@@ -1,5 +1,7 @@
 import { solarYieldFromLines } from '../../lib/arajanlat/solar-yield';
+import type { PlanSnapshot } from '../../lib/tervezo/snapshot';
 import { TOPIC_LABELS, type QuoteLine, type TopicId } from '../../lib/arajanlat/types';
+import PlanPage from './PlanPage';
 import { formatDate, formatHuf, grossFromNet, vatFromNet, vatPercentLabel } from './format';
 
 function formatKwp(kwp: number): string {
@@ -34,6 +36,12 @@ export type QuoteDocumentData = {
   totalSell: number;
   /** Előnézetnél true — „Piszkozat előnézet” jelzés */
   draftPreview?: boolean;
+  annualKwh?: number;
+  yieldSource?: 'pvgis' | 'becsles';
+  yieldBasis?: 'tetok' | 'cim';
+  yieldPending?: boolean;
+  status?: 'draft' | 'final';
+  plan?: PlanSnapshot;
 };
 
 export default function QuoteDocument({
@@ -48,7 +56,16 @@ export default function QuoteDocument({
   const margin = quote.totalSell - quote.totalBuy;
   const vat = vatFromNet(quote.totalSell);
   const gross = grossFromNet(quote.totalSell);
-  const solarYield = quote.topic === 'napelem' ? solarYieldFromLines(quote.lines) : null;
+  const solarYield =
+    quote.topic === 'napelem'
+      ? solarYieldFromLines(
+          quote.lines,
+          quote.annualKwh && quote.yieldSource
+            ? { annualKwh: quote.annualKwh, source: quote.yieldSource }
+            : null,
+        )
+      : null;
+  const yieldPending = Boolean(quote.yieldPending) && !quote.annualKwh;
   const laborLines = quote.lines.filter((line) => line.category === 'munkadij');
   const productLines = quote.lines.filter((line) => line.category !== 'munkadij');
   const solarLaborAtEnd = quote.topic === 'napelem';
@@ -115,10 +132,10 @@ export default function QuoteDocument({
                 Várható éves termelés
               </div>
               <div className="mt-1 font-display text-xl font-bold text-ink">
-                {formatCount(solarYield.annualKwh)} kWh
+                {yieldPending ? 'PVGIS számol…' : `${formatCount(solarYield.annualKwh)} kWh`}
               </div>
               <div className="text-xs text-ink-soft">
-                {formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év
+                {yieldPending ? 'A cím vagy a tetőfelületek alapján' : `${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év`}
               </div>
             </div>
             <div>
@@ -126,17 +143,24 @@ export default function QuoteDocument({
                 A termelés értéke
               </div>
               <div className="mt-1 font-display text-xl font-bold text-sky-deep">
-                {formatHuf(solarYield.annualValueHuf)}
-                <span className="text-base font-semibold"> / év</span>
+                {yieldPending ? '…' : formatHuf(solarYield.annualValueHuf)}
+                {yieldPending ? null : <span className="text-base font-semibold"> / év</span>}
               </div>
               <div className="text-xs text-ink-soft">{formatCount(solarYield.priceHufPerKwh)} Ft/kWh</div>
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-            Tervezési becslés, nem helyszíni felmérés. Fajlagos termelés:{' '}
-            {formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év (Magyarország, déli tájolás, kb. 35°
-            dőlés, árnyék nélkül). Az áram értéke: {formatCount(solarYield.priceHufPerKwh)} Ft/kWh (lakossági,
-            átlagfogyasztás feletti ár nagyságrendje).
+            {yieldPending
+              ? 'A várható termelést az ajánlat a PVGIS-ből számolja.'
+              : solarYield.source === 'pvgis' && quote.yieldBasis === 'cim'
+                ? `PVGIS a megadott címre, déli tájolással és 35° dőléssel (${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év). 14% rendszerveszteség. A közeli fák és épületek árnyéka nincs benne.`
+                : solarYield.source === 'pvgis'
+                  ? `PVGIS a tervezőből átvett tetőfelületek helye, dőlése és iránya szerint (${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év). 14% rendszerveszteség. A közeli fák és épületek árnyéka nincs benne.`
+                  : solarYield.source === 'becsles'
+                    ? `Becsült hozam, a PVGIS most nem elérhető (${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év). Kelet–nyugat a déli hozam kb. 78%-a.`
+                    : `Tervezési becslés, nem helyszíni felmérés. Fajlagos termelés: ${formatCount(solarYield.yieldKwhPerKwpYear)} kWh/kWp/év (Magyarország, déli tájolás, kb. 35° dőlés, árnyék nélkül).`}
+            {' '}Az áram értéke: {formatCount(solarYield.priceHufPerKwh)} Ft/kWh (lakossági, átlagfogyasztás
+            feletti ár nagyságrendje).
           </p>
         </section>
       ) : null}
@@ -259,6 +283,7 @@ export default function QuoteDocument({
           </a>
         </p>
       </footer>
+      {quote.status === 'final' && quote.plan ? <PlanPage plan={quote.plan} number={quote.number} /> : null}
     </article>
   );
 }

@@ -37,6 +37,9 @@ export const POST: APIRoute = async ({ request }) => {
     category: item.category ?? 'egyeb',
     unit: item.unit || 'db',
     buyPrice: item.buyPrice,
+    watts: positiveNumber(item.watts),
+    lengthMm: positiveNumber(item.lengthMm),
+    widthMm: positiveNumber(item.widthMm),
     notes: item.notes,
     selectable: item.selectable ?? true,
     active: item.active ?? true,
@@ -48,6 +51,12 @@ export const POST: APIRoute = async ({ request }) => {
   });
   return Response.json({ item: saved });
 };
+
+function positiveNumber(value: unknown) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return undefined;
+  return Math.round(number);
+}
 
 export const DELETE: APIRoute = async ({ url }) => {
   const id = url.searchParams.get('id');

@@ -1,3 +1,5 @@
+import type { PlanSnapshot } from '../tervezo/snapshot';
+
 /** Árajánlatkészítő — közös típusok */
 
 export type TopicId = 'napelem' | 'villany' | 'futes';
@@ -74,6 +76,12 @@ export type CatalogItem = {
   unit: string;
   /** Beszerzési / vételár (nettó Ft) */
   buyPrice: number;
+  /** Napelem modul névleges teljesítménye. A tervező ebből számol. */
+  watts?: number;
+  /** Napelem modul hossza milliméterben, a gyártói adatlap szerint. */
+  lengthMm?: number;
+  /** Napelem modul szélessége milliméterben, a gyártói adatlap szerint. */
+  widthMm?: number;
   notes?: string;
   /** Ha false, csak automatikusan kerülhet ajánlatba (nem választható főanyag) */
   selectable?: boolean;
@@ -115,7 +123,11 @@ export type SolarSelection = {
   panelId: string;
   panelCount: number;
   inverterId: string;
+  /** Minden lerakott inverter, ismétléssel, ha ugyanabból több van. */
+  inverterIds?: string[];
   storageId: string | null;
+  /** Minden lerakott energiatároló. */
+  storageIds?: string[];
   roofTypeId: string;
   /** Opcionális főanyagok (optimalizáló, visszwatt, stb.) */
   extraItemIds?: string[];
@@ -146,6 +158,13 @@ export type Quote = {
   totalBuy: number;
   /** Összesített nettó eladás (25% árrés); ÁFA / bruttó a megjelenítéskor számolódik */
   totalSell: number;
+  /** Az ajánlat PVGIS vagy becsült éves termelése. */
+  annualKwh?: number;
+  yieldSource?: 'pvgis' | 'becsles';
+  /** tetok: a tervező felületei. cim: a cím, dél, 35°. */
+  yieldBasis?: 'tetok' | 'cim';
+  /** Végleges ajánlat külön PDF-oldala. */
+  plan?: PlanSnapshot;
 };
 
 export type PriceSyncInfo = {

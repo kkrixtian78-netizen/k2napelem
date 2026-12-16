@@ -1,3 +1,4 @@
+import { countCatalogIds } from './gear-count';
 import { lineFromCatalog, sellFromBuy, sumLines } from './pricing';
 import { buildSolarAutoLines, fireDisconnectQty, SOLAR_WIDE_MARGIN } from './solar-bom';
 import { SOLAR_INSTALL_LABOR_ID, solarInstallSell } from './solar-labor';
@@ -36,21 +37,35 @@ export function buildSolarBom(
   const panel = byId(catalog, selection.panelId);
   lines.push(lineFromCatalog(panel, panels, false));
 
-  const inverter = byId(catalog, selection.inverterId);
-  lines.push(lineFromCatalog(inverter, 1, false));
+  const inverterIds = selection.inverterIds?.length ? selection.inverterIds : [selection.inverterId];
+  const inverterNames: string[] = [];
+  for (const entry of countCatalogIds(inverterIds)) {
+    const item = byId(catalog, entry.id);
+    lines.push(lineFromCatalog(item, entry.quantity, false));
+    for (let index = 0; index < entry.quantity; index += 1) inverterNames.push(item.name);
+  }
+  if (!inverterNames.length) throw new Error('Inverter nincs kiválasztva');
 
-  const storage =
-    selection.storageId && selection.storageId !== 'bat-none'
-      ? tryById(catalog, selection.storageId)
-      : undefined;
-  if (storage) lines.push(lineFromCatalog(storage, 1, false));
+  const storageIds = selection.storageIds?.length
+    ? selection.storageIds
+    : selection.storageId
+      ? [selection.storageId]
+      : [];
+  let withStorage = false;
+  for (const entry of countCatalogIds(storageIds)) {
+    const item = tryById(catalog, entry.id);
+    if (!item) continue;
+    lines.push(lineFromCatalog(item, entry.quantity, false));
+    withStorage = true;
+  }
 
   lines.push(
     ...buildSolarAutoLines(catalog, {
       panelCount: panels,
-      inverterName: inverter.name,
+      inverterName: inverterNames[0],
+      inverterNames,
       roofTypeId: selection.roofTypeId,
-      withStorage: Boolean(storage),
+      withStorage,
     }),
   );
 
@@ -60,7 +75,7 @@ export function buildSolarBom(
     unit: '',
     quantity: 1,
     buyPrice: 0,
-    sellPrice: solarInstallSell(panels, Boolean(storage)),
+    sellPrice: solarInstallSell(panels, withStorage),
     auto: true,
     category: 'munkadij',
   });

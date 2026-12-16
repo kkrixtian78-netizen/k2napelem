@@ -2,6 +2,17 @@
 
 Állapot: 2026. november 12. A program a saját Windows gépen fut, az `Inditas.bat` indítja.
 
+## Tervező
+
+A tetőtervező az árajánlatkészítő menüjében van: http://127.0.0.1:4321/arajanlat/tervezo. A nyilvános k2napelem.hu oldalra nem való, és a menüben sincs ott.
+
+A cím a helyi szerveren megy a Google Geocodingra, utána a Solar API `buildingInsights` hívásra. Ha a Solar API nem mért tetőt, a műholdkép akkor is a házra ugrik, és a paneleket kézzel lehet lerakni. A kulcsok a projekt mappájának `.env` fájljában vannak, a Gitbe nem kerülnek:
+
+- `GOOGLE_MAPS_SERVER_KEY` — a K2 tervezo szerver kulcsa, Geocoding és Solar korláttal
+- `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` — a Térképolvasó kulcs, csak Maps JavaScript, és a webhelyek között ott a `http://127.0.0.1:4321/*`
+
+Kulcs nélkül a Mintaház gomb egy kétfelületes tetőt mutat. Valós címnél a tetőél a Google magassági modelljéből és a tetőmaszkból van kirajzolva, nem a tengelyre igazított téglalapból. A sarkok továbbra is húzhatók. Ha a magassági kép nem elérhető, a régi keret marad. Ha keret nincs, az **Új felület** a műholdkép sarkaira kattintva rajzol. A panel a katalógus napelem sora, a gyártói milliméteres mérettel. Az **Álló** a rövid oldalt teszi a párkányra, a **Fekvő** a hosszút. A **Panelek a felületre** csak a kijelölt tetőre rak. Egy panelre kattintva az a darab lekerül. Az ajánlat a darabszámot, a paneltípust, az invertert, a tárolót és a címet kapja. A tető típusát az ajánlaton kell kiválasztani. A villanyóra kWh-kör, a csatlakozás kereszt a körben, az inverteren egyen- és váltójel, a tárolón telepjel van. Ezek a helyek húzhatók. A tervező a mentett katalógusból kínálja a paneleket, az invertereket és a tárolókat, a saját tételekkel együtt. A panel gyártói mérete az adatlapról jön. Ha a mentett katalógusból hiányzik, a program a modellszám alapján a neten keresi meg, és elmenti. Inverterből és tárolóból több is felrakható: a hozzáadás gomb után oda kattintasz, ahova kerül, onnan húzható. A ház jelölője húzható, és a húzott ponton marad. A színes tető a ponthoz legközelebbi mért ház, a beírt cím megmarad. A DC sztringeket egyesével lehet felrakni: Új sztring, kattintás egy panelre (onnan indul), kattintás a töréseknél, majd kattintás az inverterre (ott ér véget). A vége követi az invertert, ha arrébb húzzák. Több sztringnek külön piros-fekete útja van, a töréspontok húzhatók. Az AC kábel fehér, és ugyanúgy készül, mint a sztring: kattintás az inverterre, kattintás a töréseknél, majd kattintás a csatlakozásra. Ha nincs csatlakozás, a villanyórára ér véget. A két vége követi a helyét, a töréspontok húzhatók. A kiírt hossz a térképi út, DC-nél 4 m, AC-nél 2 m függőleges, 1 m bekötés, és 10% hajlítás.
+
 ## Hol van a munka
 
 - Tároló: https://github.com/kkrixtian78-netizen/k2napelem
@@ -60,7 +71,11 @@ Az **Ajánlat küldése** gomb csak a helyi programban nyit Thunderbirdöt mell�
 
 ## Napelemes termelésbecslés
 
-Csak napelemes ajánlaton, az ügyféladatok alatt: névleges kWp, várható éves termelés, és ennek forint értéke. Előnézetben és a nyomtatásban is. A két feltételezés egy helyen van, `src/lib/arajanlat/solar-yield.ts`:
+A tervező új lapon nyitja az ajánlatot, és a saját lapján megmarad. A böngésző megjegyzi a tervet, így vissza lehet térni hozzá. Végleges ajánlatnál a terv külön oldal a nyomtatott PDF-ben.
+
+A tervező a panel darabszámát és a tetőfelületeket adja tovább. Az éves termelést az ajánlat számolja. Ha a tervezőből jön, minden panelos tetőfelület külön megy a PVGIS-be: a ház koordinátája, a felület dőlése és iránya, kristályos modul, 14% rendszerveszteség. Kelet és nyugat Budapest környékén a déli hozam kb. 78%-a, észak kb. 50%-a. A közeli fák és épületek árnyéka nincs benne. Tervező nélkül az ajánlat a címet használja, déli tájolással és 35° dőléssel. Ha a PVGIS nem válaszol, a görbe és 1 243 kWh/kWp (dél, 35°) marad becslésnek.
+
+Önálló, cím nélküli ajánlaton a két feltételezés a `src/lib/arajanlat/solar-yield.ts` fájlban van:
 
 - 1 150 kWh/kWp/év — Magyarország, déli tájolás, kb. 35° dőlés, árnyék nélkül.
 - 70 Ft/kWh — lakossági, átlagfogyasztás feletti ár nagyságrendje.

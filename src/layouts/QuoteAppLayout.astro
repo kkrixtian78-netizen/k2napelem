@@ -47,6 +47,15 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/arajanlat';
               ]}>Új ajánlat</a
             >
             <a
+              href="/arajanlat/tervezo"
+              class:list={[
+                'rounded-md px-3 py-1.5 no-underline transition-colors',
+                path.startsWith('/arajanlat/tervezo')
+                  ? 'bg-sky-deep text-white'
+                  : 'text-ink-soft hover:bg-mist hover:text-ink',
+              ]}>Tervező</a
+            >
+            <a
               href="/arajanlat/lista"
               class:list={[
                 'rounded-md px-3 py-1.5 no-underline transition-colors',
