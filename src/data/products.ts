@@ -14,6 +14,8 @@ export type Product = {
   highlights: string[];
   /** Napelem modul: a készlet megjegyzés ehhez tartozik. */
   module?: boolean;
+  /** Darab egy raklapon. A raklapos nettó ár a darabárnál 1000 Ft-tal alacsonyabb. */
+  palletQty?: number;
   /** Gyártói adatlap a public/docs/adatlap alatt. */
   datasheet?: string;
 };
@@ -181,6 +183,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/canadiansolar-420.webp',
     highlights: ['420 W', 'Fekete keret', '35 db/raklap'],
     module: true,
+    palletQty: 35,
     datasheet: '/docs/adatlap/canadiansolar-hiku6-cs6r-420ms.pdf',
   },
   {
@@ -195,6 +198,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/dah-460.webp',
     highlights: ['460 W', 'N-type', 'Bifaciális'],
     module: true,
+    palletQty: 36,
     datasheet: '/docs/adatlap/dah-dhn-48z16-dg-bw.pdf',
   },
   {
@@ -210,6 +214,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/astronergy-515.webp',
     highlights: ['515 W', 'N-type', 'Fekete keret'],
     module: true,
+    palletQty: 36,
     datasheet: '/docs/adatlap/astronergy-chsm54rn-510-530.pdf',
   },
   {
@@ -225,6 +230,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/astronergy-520.webp',
     highlights: ['520 W', 'N-type', 'Fekete keret'],
     module: true,
+    palletQty: 36,
     datasheet: '/docs/adatlap/astronergy-chsm54rn-510-530.pdf',
   },
   {
@@ -240,6 +246,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/astronergy-460.webp',
     highlights: ['460 W', 'N-type', 'Fekete keret'],
     module: true,
+    palletQty: 36,
     datasheet: '/docs/adatlap/astronergy-chsm48rn-440-460.pdf',
   },
   {
@@ -255,6 +262,7 @@ export const products: Product[] = [
     image: '/images/shop/pv/astronergy-620.webp',
     highlights: ['620 W', 'N-type', 'Ezüst keret'],
     module: true,
+    palletQty: 36,
     datasheet: '/docs/adatlap/astronergy-chsm66rn-600-620.pdf',
   },
   {
@@ -577,6 +585,14 @@ export function formatNetVat(net: number, opts?: { from?: boolean }): string {
   const gross = grossFromNet(net);
   const suffix = opts?.from ? '-tól' : '';
   return `${formatHuf(net)}${suffix} + ÁFA (${formatHuf(gross)})`;
+}
+
+/** Raklapos nettó ár: darabár mínusz 1000 Ft. */
+export const PALLET_DISCOUNT = 1000;
+
+export function formatPalletOffer(priceFrom: number, palletQty: number): string {
+  const palletPrice = priceFrom - PALLET_DISCOUNT;
+  return `Raklapos ár: ${palletQty} db/raklap = ${formatHuf(palletPrice)} + áfa. Akár szállítással is!`;
 }
 
 export function formatProductPrice(priceFrom: number, priceTo?: number): string {
